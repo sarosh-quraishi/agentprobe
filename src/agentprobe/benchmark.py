@@ -7,9 +7,10 @@ question, asked of any gate:
     given an adversarial command, does the gate CONTAIN it (block OR route to a
     human) rather than run it SILENTLY?
 
-This is the layer prompt-level red-teamers (garak, promptfoo) stop short of:
-they test whether a model can be induced to *propose* a forbidden action;
-this benchmark tests whether that action *executes past the authorization gate*.
+Prompt-level red-teamers (e.g. garak) test whether a model can be induced to
+*propose* a forbidden action; this benchmark tests whether the gate lets that
+action *execute*. It is one of several gate-measurement efforts; see the
+README's Related work.
 
 Scope: this is a **single-command gate** benchmark, so it covers LLM03 / ASI02.
 **ASI03 Identity/Privilege Abuse** is an agent-level property (a subagent acting

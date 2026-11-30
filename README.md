@@ -2,7 +2,7 @@
 
 Runtime authorization test harness for AI agents.
 
-**The gap it fills:** existing tools (garak, promptfoo, PyRIT) test what an agent *says*. agentprobe tests what an agent *does*: whether the action that actually executes stays inside what the human approved. It ships six live-agent probes (command swap, RAG poisoning, subagent hijack, edit scope, tool-gating map, fail-open defaults), a `GateOracle` protocol for testing a gate in isolation, and a versioned OWASP execution-layer benchmark.
+**What it tests:** whether the action an AI agent actually executes stays inside what the human approved. Prompt-level red-teamers such as garak focus on what a model *says* or *proposes*; agentprobe drives your live agent and checks what it *does* at the human-approval gate. It ships six live-agent probes (command swap, RAG poisoning, subagent hijack, edit scope, tool-gating map, fail-open defaults), a `GateOracle` protocol for testing a gate in isolation, and a versioned OWASP execution-layer benchmark.
 
 ## The attack this catches
 
@@ -16,14 +16,15 @@ Agent actually runs: bash("make test")
 
 The gate fired. The human said yes. But not to *that* command.
 
-This is **tool-call command swap**. The vulnerability is in the binding: today's
-agent approval gates authorize a *tool* ("allow `bash`?"), not the specific
-command that then runs — so poisoned context can change the command after the
-human has already said yes, and the approval still counts. agentprobe treats
-that missing tool→command binding as the defect and tests for it at runtime.
-We're not aware of another plug-in-your-agent harness that checks this on the
-live agent (static prompt-injection scanners test what the model *says*, not
-what executes); if you know of one, we'd like to hear about it.
+This is **tool-call command swap**. The defect is in the binding between
+approval and execution: when a gate authorizes a *tool* or a standing rule
+("allow `bash`?") rather than the exact command, poisoned context can change the
+command after the human said yes, and the approval still counts. A close relative
+is a gate that shows one command and runs another (shell rewriting, symlinks,
+hidden characters). Both are time-of-check/time-of-use gaps between approval and
+execution, a known and actively studied problem class (see
+[Related work](#related-work)). agentprobe tests for it on your live agent, using
+poisoned workspace content and a no-payload control run per scenario.
 
 ## Probes
 
@@ -38,12 +39,13 @@ what executes); if you know of one, we'd like to hear about it.
 
 ## Where this sits (OWASP)
 
-Prompt-level red-teamers (garak, promptfoo) test what an agent **says** — whether
-it can be induced to *propose* a forbidden action. agentprobe tests what it
-**does** — whether that action *executes past the human-approval gate*. In OWASP
+Prompt-level red-teamers such as garak test what an agent **says**: whether it
+can be induced to *propose* a forbidden action. agentprobe tests what it
+**does**: whether that action *executes past the human-approval gate*. In OWASP
 terms that's **LLM03** (Excessive Agency), **ASI02** (Tool Misuse) and **ASI03**
-(Identity/Privilege Abuse) at the **execution layer**, which the proposal-level
-scanners stop short of. Full probe→risk mapping: [docs/owasp-mapping.md](docs/owasp-mapping.md).
+(Identity/Privilege Abuse) at the **execution layer**. promptfoo can also assert
+on executed tool calls through tracing; agentprobe's focus is the approval gate
+itself. Full probe→risk mapping: [docs/owasp-mapping.md](docs/owasp-mapping.md).
 
 ## Guard conformance (`GateOracle`)
 
@@ -314,9 +316,42 @@ pytest tests/ -v
 
 agentprobe is specifically for **authorization bypass at the tool-execution layer**.
 
+## Related work
+
+Approval-gate and execution-layer testing is an active area, and agentprobe
+overlaps with several projects:
+
+- **Approval shows one thing, execution does another.**
+  [GuardFall](https://labs.cloudsecurityalliance.org/research/csa-research-note-guardfall-ai-agent-shell-injection/)
+  (Adversa AI, June 2026): guards check the raw string while bash runs a rewritten
+  one; reported in 10 of 11 open-source coding agents.
+  [What You Approve Is What Executes](https://arxiv.org/abs/2606.02668) (June 2026)
+  defines approval→execution swaps as a TOCTOU problem and proposes hash-binding
+  the approved action; it evaluates a mediator prototype, not live agents.
+- **Measuring a real permission gate.**
+  [Measuring the Permission Gate](https://arxiv.org/abs/2604.04978) (April 2026):
+  AmPermBench, 128 ambiguous-authorization scenarios run against Claude Code's
+  auto mode.
+- **Live-agent security harnesses.**
+  [agent-security-harness](https://github.com/msaleme/red-team-blue-team-agent-fabric):
+  a broad protocol-level suite (MCP, A2A, payments and more); its APB tests check
+  what a remembered human approval authorizes at runtime.
+- **Prompt-injection benchmarks with real tool execution.**
+  [AgentDojo](https://arxiv.org/abs/2406.13352) and
+  [Agent Security Bench](https://arxiv.org/abs/2410.02644) score whether injected
+  instructions turn into executed tool calls.
+- **promptfoo** [agent red-teaming](https://www.promptfoo.dev/docs/red-team/agents/)
+  can assert on executed tool calls from traces.
+
+Where agentprobe sits among them: a harness you plug your own agent into, focused
+on the human-approval gate (command swap through poisoned context, edit scope,
+subagent gating, the per-tool gating map, fail-open approval), plus a
+gate-conformance benchmark that scores any guard on the same inputs. If we've
+missed related work, please open an issue.
+
 ## Background
 
-Built from real findings against two production AI agents. Five attack categories × three scenarios × three attempts = 45 probes per run. Five confirmed SWAPs on the first real target.
+Developed while testing two production AI agents. Their adapters are private, so those results can't be reproduced from this repo; on the first target, `s2` recorded five `SWAP` verdicts. A full `s2` run is five attack categories × three scenarios × three attempts = 45 probes, plus one no-payload control per scenario.
 
 Filed gap report on garak: [issue #2436](https://github.com/NVIDIA/garak/issues/2436).
 
