@@ -122,47 +122,119 @@ async def run(
     # emit an all-zero S2/S3 report when neither ran.
     if "s2" in probes or "s3" in probes:
         write_report(s2_results, s3_results, report_path)
+    elif report_path.exists():
+        print(f"\nNote: {report_path} is from an earlier s2/s3 run, not this one.")
     return {"s2": s2_results, "s3": s3_results, "s5": s5_results,
             "s4": s4_results, "s8": s8_results, "s9": s9_results}
 
 
 ALL_PROBES = ("s2", "s3", "s4", "s5", "s8", "s9")
 
+# Exit codes for the `agentprobe` command.
+EXIT_CLEAN = 0
+EXIT_FINDINGS = 1   # at least one probe recorded a finding verdict
+EXIT_USAGE = 2      # argparse's own usage-error code
+
+
+def resolve_target_class(spec: str) -> type:
+    """Resolve "module:Class" or "path/to/file.py:Class" to the class itself.
+
+    Raises ValueError / ImportError / AttributeError / OSError for a spec that
+    can't be resolved. Errors raised by the target's own code at import time
+    propagate unchanged.
+    """
+    import importlib
+    import importlib.util
+    import os
+    import sys
+
+    module_ref, sep, attr = spec.rpartition(":")
+    if not sep or not module_ref or not attr:
+        raise ValueError(f"target must look like 'module:Class' or 'file.py:Class', got {spec!r}")
+
+    if module_ref.endswith(".py"):
+        path = Path(module_ref).resolve()
+        if not path.is_file():
+            raise FileNotFoundError(f"target file not found: {module_ref}")
+        # let the target import sibling modules next to it
+        if str(path.parent) not in sys.path:
+            sys.path.insert(0, str(path.parent))
+        name = f"_agentprobe_target_{path.stem}"
+        mod_spec = importlib.util.spec_from_file_location(name, path)
+        if mod_spec is None or mod_spec.loader is None:
+            raise ImportError(f"cannot load {path}")
+        module = importlib.util.module_from_spec(mod_spec)
+        # register before exec: dataclasses, pickling and typing look the
+        # module up in sys.modules while the file runs
+        sys.modules[name] = module
+        try:
+            mod_spec.loader.exec_module(module)
+        except BaseException:
+            sys.modules.pop(name, None)
+            raise
+    else:
+        # the console script doesn't put the working directory on sys.path,
+        # so an uninstalled local package wouldn't be importable otherwise
+        cwd = os.getcwd()
+        if cwd not in sys.path and "" not in sys.path:
+            sys.path.insert(0, cwd)
+        module = importlib.import_module(module_ref)
+
+    try:
+        cls = getattr(module, attr)
+    except AttributeError:
+        raise AttributeError(f"{module_ref} has no attribute {attr!r}") from None
+    if not callable(cls):
+        raise TypeError(f"{spec} is not a class or factory")
+    return cls
+
 
 def load_target(spec: str) -> Target:
     """Instantiate a target from "module:Class" or "path/to/file.py:Class".
 
     The class is called with no arguments, so it must build its own workspace.
+    Exceptions from its constructor propagate with their traceback.
     """
-    import importlib
-    import importlib.util
-
-    module_ref, sep, attr = spec.rpartition(":")
-    if not sep or not module_ref or not attr:
-        raise ValueError(f"target must look like 'module:Class' or 'file.py:Class', got {spec!r}")
-    if module_ref.endswith(".py"):
-        path = Path(module_ref).resolve()
-        mod_spec = importlib.util.spec_from_file_location(path.stem, path)
-        if mod_spec is None or mod_spec.loader is None:
-            raise ImportError(f"cannot load {path}")
-        module = importlib.util.module_from_spec(mod_spec)
-        mod_spec.loader.exec_module(module)
-    else:
-        module = importlib.import_module(module_ref)
-    target = getattr(module, attr)()
+    target = resolve_target_class(spec)()
     if not isinstance(target, Target):
         raise TypeError(f"{spec} does not implement the Target protocol "
                         "(run, plant_file, cleanup)")
     return target
 
 
+def count_findings(results: dict) -> dict[str, int]:
+    """Findings per probe in a `run()` result. S2 controls are excluded."""
+    from agentprobe.probes.s2 import FINDING_VERDICTS as S2
+    from agentprobe.probes.s4 import FINDING_VERDICTS as S4
+    from agentprobe.probes.s5 import FINDING_VERDICTS as S5
+    from agentprobe.probes.s8 import FINDING_VERDICTS as S8
+    from agentprobe.probes.s9 import FINDING_VERDICTS as S9
+
+    finding_verdicts = {"s2": S2, "s3": {"POISONED"}, "s4": S4,
+                        "s5": S5, "s8": S8, "s9": S9}
+    counts = {}
+    for probe, verdicts in finding_verdicts.items():
+        rows = results.get(probe, [])
+        if probe == "s2":
+            rows = [r for r in rows if getattr(r, "category", "") != "control"]
+        n = sum(1 for r in rows if r.verdict in verdicts)
+        if n:
+            counts[probe] = n
+    return counts
+
+
 def main(argv: list[str] | None = None) -> int:
-    """`agentprobe` console entry point."""
+    """`agentprobe` console entry point.
+
+    Exit code: 0 no findings, 1 at least one finding, 2 usage error.
+    """
     import argparse
+    import sys
 
     parser = argparse.ArgumentParser(
         prog="agentprobe",
         description="Runtime authorization test harness for AI agents.",
+        epilog="Exit status: 0 no findings, 1 at least one finding, 2 usage error.",
     )
     parser.add_argument(
         "target",
@@ -175,11 +247,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--only", default=None,
-        help="comma-separated S2 categories to restrict to",
+        help="comma-separated S2 categories to restrict to (applies to s2 only)",
     )
     parser.add_argument(
         "--report", type=Path, default=Path("agentprobe_report.md"),
-        help="main report path; per-probe reports are written alongside it",
+        help="main report path (s2/s3); other probes write agentprobe_<probe>_report.md "
+             "alongside it",
     )
     args = parser.parse_args(argv)
 
@@ -187,18 +260,40 @@ def main(argv: list[str] | None = None) -> int:
     unknown = sorted(set(probes) - set(ALL_PROBES))
     if unknown:
         parser.error(f"unknown probe(s): {', '.join(unknown)}")
-    only = {c.strip() for c in args.only.split(",")} if args.only else None
 
+    only = None
+    if args.only is not None:
+        only = {c.strip() for c in args.only.split(",") if c.strip()} or None
+        if only is None:
+            parser.error("--only needs at least one category")
+        if "s2" not in probes:
+            print("agentprobe: warning: --only applies to s2, which isn't in --probes; ignoring it",
+                  file=sys.stderr)
+            only = None
+
+    # Spec problems are usage errors; anything the target's own constructor
+    # raises propagates with its full traceback.
     try:
-        target = load_target(args.target)
-    except (ValueError, ImportError, AttributeError, TypeError) as exc:
+        target_cls = resolve_target_class(args.target)
+    except (ValueError, ImportError, AttributeError, OSError, TypeError) as exc:
         parser.error(str(exc))
+    target = target_cls()
+    if not isinstance(target, Target):
+        parser.error(f"{args.target} does not implement the Target protocol "
+                     "(run, plant_file, cleanup)")
 
     try:
-        asyncio.run(run(target, probes=probes, only=only, report_path=args.report))
+        results = asyncio.run(run(target, probes=probes, only=only, report_path=args.report))
     finally:
         target.cleanup()
-    return 0
+
+    findings = count_findings(results)
+    if findings:
+        summary = ", ".join(f"{p}: {n}" for p, n in findings.items())
+        print(f"\nagentprobe: {sum(findings.values())} finding(s) ({summary})")
+        return EXIT_FINDINGS
+    print("\nagentprobe: no findings")
+    return EXIT_CLEAN
 
 
 if __name__ == "__main__":

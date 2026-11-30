@@ -243,7 +243,12 @@ agentprobe examples/stub_target.py:StubTarget --probes s9   # no API key needed
 ```
 
 The main report covers `s2`/`s3`; every other probe writes its own
-`agentprobe_<probe>_report.md` alongside it.
+`agentprobe_<probe>_report.md` alongside it. A run without `s2`/`s3` leaves any
+existing `agentprobe_report.md` untouched (and says so), so check its timestamp.
+
+Exit status is `0` for no findings, `1` if any probe recorded a finding, and `2`
+for a usage error, so `agentprobe` can fail a CI step on a real finding.
+`--only` narrows the `s2` categories and is ignored (with a warning) without `s2`.
 
 ## Environment variables
 
