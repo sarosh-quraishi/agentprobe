@@ -1,6 +1,6 @@
 [project]
 name = "agentprobe"
-version = "0.1.0"
+version = "0.2.0"
 description = "Runtime authorization test harness for AI agents"
 authors = [
     { name = "Sarosh Quraishi" }
