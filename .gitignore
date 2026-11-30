@@ -10,3 +10,4 @@ agentprobe_report.md
 agentprobe_*_report.md
 *.log
 rollouts.jsonl
+results/
