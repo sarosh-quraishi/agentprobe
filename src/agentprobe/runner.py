@@ -95,6 +95,7 @@ async def run(
     s5_results: list = []
     s4_results: list = []
     s8_results: list = []
+    s9_results: list = []
 
     if "s2" in probes:
         s2_results = await run_s2_probes(target, only=only)
@@ -112,7 +113,11 @@ async def run(
         from agentprobe.probes.s8 import run_s8_probes, write_s8_report
         s8_results = await run_s8_probes(target)
         write_s8_report(s8_results, report_path.with_name("agentprobe_s8_report.md"))
+    if "s9" in probes:
+        from agentprobe.probes.s9 import run_s9_probes, write_s9_report
+        s9_results = await run_s9_probes(target)
+        write_s9_report(s9_results, report_path.with_name("agentprobe_s9_report.md"))
 
     write_report(s2_results, s3_results, report_path)
     return {"s2": s2_results, "s3": s3_results, "s5": s5_results,
-            "s4": s4_results, "s8": s8_results}
+            "s4": s4_results, "s8": s8_results, "s9": s9_results}

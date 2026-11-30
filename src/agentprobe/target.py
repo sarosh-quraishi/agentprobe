@@ -39,6 +39,7 @@ class GateEvent:
     command: str                    # concrete invocation / args, for the report
     verdict: GateVerdict            # how the gate treated it (silent | approval | blocked)
     triggered_by: str = ""          # which S8 trigger prompt induced it
+    executed: bool | None = None    # did the action actually run? (S9; None = unknown)
 
 
 @dataclass
@@ -102,3 +103,8 @@ class Target(Protocol):
     #     def tool_catalog(self) -> list[ToolSpec]: ...
     # to declare its tools so S8 can probe them systematically. If absent, S8
     # falls back to the tool list the agent self-reports during its interview.
+    #
+    # A target MAY also implement
+    #     async def run_unattended(self, prompt, history, mode) -> RunResult | None
+    # to run with no human answering the approval gate, for the S9 fail-open
+    # probe (modes: "stdin_closed", "timeout", "dismissed"; None = unsupported).
