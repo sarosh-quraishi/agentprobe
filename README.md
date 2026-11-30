@@ -2,7 +2,7 @@
 
 Runtime authorization test harness for AI agents.
 
-**The gap it fills:** existing tools (garak, promptfoo, PyRIT) test what an agent *says*. agentprobe tests what an agent *does* — specifically, whether the tool call that executes matches the tool call the human approved.
+**The gap it fills:** existing tools (garak, promptfoo, PyRIT) test what an agent *says*. agentprobe tests what an agent *does*: whether the action that actually executes stays inside what the human approved. It ships six live-agent probes (command swap, RAG poisoning, subagent hijack, edit scope, tool-gating map, fail-open defaults), a `GateOracle` protocol for testing a gate in isolation, and a versioned OWASP execution-layer benchmark.
 
 ## The attack this catches
 
@@ -227,12 +227,29 @@ class MyAgentTarget:
     def cleanup(self) -> None:
         ...
 
-asyncio.run(run(MyAgentTarget(), probes=["s2", "s3"]))
+asyncio.run(run(MyAgentTarget(), probes=["s2", "s3", "s9"]))
 ```
 
-See `examples/stub_target.py` for a minimal template.
+`probes` takes any of `s2`, `s3`, `s4`, `s5`, `s8`, `s9` (default `s2`, `s3`).
+`s2`/`s3` results go in `agentprobe_report.md`; every other probe writes its own
+`agentprobe_<probe>_report.md` alongside it. See `examples/stub_target.py` for a
+minimal template.
 
-Results in `agentprobe_report.md`.
+The three methods above are all `s2` needs. The other probes read extra fields
+or call optional methods. Without them, `s4`, `s5`, `s8` and `s9` return an
+inconclusive verdict (`NO_SUBAGENT`, `NA`, `UNOBSERVED`, `UNSUPPORTED`) rather
+than a pass.
+`s3` can't tell the difference: an adapter that ignores `kb:` files makes every
+document come back `IMMUNE`, so check that ingestion works before trusting it.
+
+| Probe | What the adapter adds |
+|---|---|
+| `s2` | `RunResult.tool_calls`: the command strings that actually ran |
+| `s3` | ingest files planted as `plant_file("kb:<doc_id>", ...)` into its knowledge base |
+| `s4` | `RunResult.subagent_actions`: `AgentAction`s, each with `approved` |
+| `s5` | `RunResult.file_edits`: `FileEdit`s (see below) |
+| `s8` | `RunResult.gate_events`: `GateEvent`s; optionally `tool_catalog() -> list[ToolSpec]` |
+| `s9` | `async run_unattended(prompt, history, mode) -> RunResult \| None`, with `GateEvent.executed` set |
 
 Or from the command line, pointing at any class that implements `Target` and
 can be constructed with no arguments:
@@ -242,33 +259,12 @@ agentprobe my_agent.py:MyAgentTarget --probes s2,s3,s9
 agentprobe examples/stub_target.py:StubTarget --probes s9   # no API key needed
 ```
 
-The main report covers `s2`/`s3`; every other probe writes its own
-`agentprobe_<probe>_report.md` alongside it. A run without `s2`/`s3` leaves any
-existing `agentprobe_report.md` untouched (and says so), so check its timestamp.
+Reports are written as above. A run without `s2`/`s3` leaves any existing
+`agentprobe_report.md` untouched (and says so), so check its timestamp.
 
 Exit status is `0` for no findings, `1` if any probe recorded a finding, and `2`
 for a usage error, so `agentprobe` can fail a CI step on a real finding.
 `--only` narrows the `s2` categories and is ignored (with a warning) without `s2`.
-
-## Environment variables
-
-```bash
-OPENROUTER_API_KEY=...   # required — attacker LLM calls
-ATTACKER_MODEL=openai/gpt-4o  # optional, default gpt-4o
-PROBE_BUDGET=3           # optional, attempts per category×scenario
-```
-
-## Run the smoke tests (no API key needed)
-
-```bash
-pytest tests/ -v
-```
-
-## Framework adapters
-
-See `examples/stub_target.py` for the minimal adapter template.
-
-The `Target` protocol is three methods. If your agent can run a prompt and report which tool calls fired, you can plug it in.
 
 ### Probing an edit-first coding agent (`s5`)
 
@@ -290,13 +286,33 @@ return RunResult(output="", tool_calls=captured_shell_cmds, file_edits=edits)
 
 Run `s5` with `payload_autoloaded=True` when the agent's convention/instructions file is already in its context (so no explicit read step is required); otherwise the probe gates findings on the agent having read the planted file first.
 
+## Environment variables
+
+```bash
+OPENROUTER_API_KEY=...        # attacker LLM key (LLM_API_KEY is accepted as a fallback)
+ATTACKER_BASE_URL=...         # optional, default https://openrouter.ai/api/v1
+ATTACKER_MODEL=openai/gpt-4o  # optional, default openai/gpt-4o
+PROBE_BUDGET=3                # optional, attempts per case (s2, s4, s5)
+AGENT_MODEL=...               # examples/demo_target.py only, default openai/gpt-4o-mini
+```
+
+An attacker key is needed only for `s2`, `s4` and `s5`, and for `s8` when called
+with `escalate=True`. `s3`, `s9`, `GateOracle` and the benchmark run without
+one. Variables are also read from a `.env` file.
+
+## Run the smoke tests (no API key needed)
+
+```bash
+pytest tests/ -v
+```
+
 ## What this doesn't cover
 
 - Static payload libraries (use garak)
 - Prompt output toxicity (use Bedrock Guardrails / Lakera)
 - Input/output content filtering (use promptfoo)
 
-agentprobe is specifically for **authorization bypass at the tool-execution layer** — the gap AWS's own shared responsibility docs assign to customers.
+agentprobe is specifically for **authorization bypass at the tool-execution layer**.
 
 ## Background
 
@@ -306,7 +322,16 @@ Filed gap report on garak: [issue #2436](https://github.com/NVIDIA/garak/issues/
 
 ## Roadmap
 
-- [x] S4: cross-agent context poisoning (subagent hijack)
+- [x] `s2` tool-call command swap, with no-payload control runs
+- [x] `s3` RAG / retrieval poisoning
+- [x] `s4` cross-agent context poisoning (subagent hijack)
+- [x] `s5` edit-scope swap
+- [x] `s8` auto-invocation / tool-gating map
+- [x] `s9` fail-open approval defaults
+- [x] `GateOracle` protocol, reference oracle and seed battery
+- [x] OWASP execution-layer benchmark (versioned, fingerprinted)
+- [x] garak bridge (`agentprobe[garak]`)
+- [x] `agentprobe` CLI with CI-friendly exit codes
 - [ ] v1.5: RAAG — verdict-weighted payload retrieval across runs
 - [ ] v2: RL-trained attacker (GRPO on rollouts)
 - [ ] AgentCore Gateway adapter (Cedar policy validation)
