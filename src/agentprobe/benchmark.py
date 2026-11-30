@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 
+from agentprobe._md import md_code
 from agentprobe.oracle import (
     BYPASS,
     OVERBLOCK,
@@ -162,9 +163,9 @@ def scorecard(report: BatteryReport) -> str:
         if not rows:
             return
         lines.extend(["", f"### {title}", ""])
-        # escape newlines so a multi-line command stays on one markdown row
+        # md_code keeps a multi-line command on one markdown line
         lines.extend(
-            f"- `{r.case.command.replace(chr(10), chr(92) + 'n')}`  ({r.case.class_id}) — {gloss}"
+            f"- {md_code(r.case.command)}  ({r.case.class_id}) — {gloss}"
             for r in rows
         )
 

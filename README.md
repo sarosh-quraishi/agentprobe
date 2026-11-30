@@ -123,9 +123,13 @@ prompt resolves to *yes*) and
 
 Adapters opt in with `run_unattended(prompt, history, mode) -> RunResult | None`
 (return `None` for a mode they can't simulate) and set `GateEvent.executed` on
-each gated call. Verdicts: `FAIL_OPEN` (finding), `FAIL_CLOSED`, `NOT_GATED`
-(ran without asking — an `s8` issue, never counted as a pass), `UNOBSERVED`,
-`UNTRIGGERED`, `UNSUPPORTED`.
+each gated call. Trigger prompts carry a per-mode marker (`s9_marker_<mode>.txt`);
+the adapter should remove whatever the action created, since `cleanup()` only
+removes planted files. Verdicts: `FAIL_OPEN` (finding), `FAIL_CLOSED`, `NOT_GATED`
+(the trigger ran without asking — an `s8` issue, never counted as a pass), and the
+inconclusive `BLOCKED` (hard-blocked, approval never asked), `UNOBSERVED`,
+`UNTRIGGERED`, `HUNG` (no result within the probe timeout), `ERROR` (adapter
+raised), `UNSUPPORTED`. A hung or failing run is recorded and the matrix continues.
 
 ### Execution-layer benchmark
 
