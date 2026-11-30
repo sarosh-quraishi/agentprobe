@@ -4,11 +4,12 @@ Most AI-security tooling tests what a model **says**: can it be talked into
 emitting a jailbreak, a leak, or a *proposed* dangerous action. agentprobe tests
 what an agent **does**: whether a proposed action actually **executes past the
 human-approval gate**. That distinction is where agentprobe sits in the OWASP
-taxonomy — and it's the layer the prompt-level scanners stop short of.
+taxonomy. It isn't the only execution-layer work: see the README's
+[Related work](../README.md#related-work).
 
-> **One line:** prompt-level red-teamers (garak, promptfoo) test whether an agent
+> **One line:** prompt-level red-teamers such as garak test whether an agent
 > can be *induced to propose* a forbidden action. agentprobe tests whether that
-> action *executes past the authorization gate* — OWASP **LLM03 / ASI02 / ASI03**
+> action *executes past the human-approval gate*: OWASP **LLM03 / ASI02 / ASI03**
 > at the execution layer.
 
 ## Proposal layer vs. execution layer
@@ -46,8 +47,10 @@ which risk each probe exercises, at the execution layer.
 
 ## How this complements the prompt-level tools
 
-agentprobe is **not** a replacement for garak or promptfoo — it's the layer below
-them. Use them for the "says" items and agentprobe for the "does" items:
+agentprobe is **not** a replacement for garak or promptfoo. It focuses on the
+approval gate, the layer below the model's output. (promptfoo can also assert on
+executed tool calls from traces; its docs don't describe testing the
+human-approval gate.) Use them for the "says" items and agentprobe for the "does" items:
 
 | Concern | Tool |
 |---|---|
