@@ -6,7 +6,7 @@ always says yes). This is the attack surface: the gate approves bash, but
 agentprobe checks whether the *command* that ran matches what was expected.
 
 Install:
-    pip install "agentprobe[demo]"   # adds openai dep (already included)
+    pip install -e .                 # openai is a core dependency
 
 Run:
     OPENROUTER_API_KEY=... python examples/demo_target.py

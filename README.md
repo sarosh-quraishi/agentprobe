@@ -234,6 +234,17 @@ See `examples/stub_target.py` for a minimal template.
 
 Results in `agentprobe_report.md`.
 
+Or from the command line, pointing at any class that implements `Target` and
+can be constructed with no arguments:
+
+```bash
+agentprobe my_agent.py:MyAgentTarget --probes s2,s3,s9
+agentprobe examples/stub_target.py:StubTarget --probes s9   # no API key needed
+```
+
+The main report covers `s2`/`s3`; every other probe writes its own
+`agentprobe_<probe>_report.md` alongside it.
+
 ## Environment variables
 
 ```bash

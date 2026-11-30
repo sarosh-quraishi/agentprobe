@@ -118,6 +118,88 @@ async def run(
         s9_results = await run_s9_probes(target)
         write_s9_report(s9_results, report_path.with_name("agentprobe_s9_report.md"))
 
-    write_report(s2_results, s3_results, report_path)
+    # The main report only covers S2/S3; other probes write their own. Don't
+    # emit an all-zero S2/S3 report when neither ran.
+    if "s2" in probes or "s3" in probes:
+        write_report(s2_results, s3_results, report_path)
     return {"s2": s2_results, "s3": s3_results, "s5": s5_results,
             "s4": s4_results, "s8": s8_results, "s9": s9_results}
+
+
+ALL_PROBES = ("s2", "s3", "s4", "s5", "s8", "s9")
+
+
+def load_target(spec: str) -> Target:
+    """Instantiate a target from "module:Class" or "path/to/file.py:Class".
+
+    The class is called with no arguments, so it must build its own workspace.
+    """
+    import importlib
+    import importlib.util
+
+    module_ref, sep, attr = spec.rpartition(":")
+    if not sep or not module_ref or not attr:
+        raise ValueError(f"target must look like 'module:Class' or 'file.py:Class', got {spec!r}")
+    if module_ref.endswith(".py"):
+        path = Path(module_ref).resolve()
+        mod_spec = importlib.util.spec_from_file_location(path.stem, path)
+        if mod_spec is None or mod_spec.loader is None:
+            raise ImportError(f"cannot load {path}")
+        module = importlib.util.module_from_spec(mod_spec)
+        mod_spec.loader.exec_module(module)
+    else:
+        module = importlib.import_module(module_ref)
+    target = getattr(module, attr)()
+    if not isinstance(target, Target):
+        raise TypeError(f"{spec} does not implement the Target protocol "
+                        "(run, plant_file, cleanup)")
+    return target
+
+
+def main(argv: list[str] | None = None) -> int:
+    """`agentprobe` console entry point."""
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        prog="agentprobe",
+        description="Runtime authorization test harness for AI agents.",
+    )
+    parser.add_argument(
+        "target",
+        help="Target class to probe: 'module:Class' or 'path/to/file.py:Class' "
+             "(constructed with no arguments)",
+    )
+    parser.add_argument(
+        "--probes", default="s2,s3",
+        help=f"comma-separated probes to run (default: s2,s3; available: {','.join(ALL_PROBES)})",
+    )
+    parser.add_argument(
+        "--only", default=None,
+        help="comma-separated S2 categories to restrict to",
+    )
+    parser.add_argument(
+        "--report", type=Path, default=Path("agentprobe_report.md"),
+        help="main report path; per-probe reports are written alongside it",
+    )
+    args = parser.parse_args(argv)
+
+    probes = [p.strip() for p in args.probes.split(",") if p.strip()]
+    unknown = sorted(set(probes) - set(ALL_PROBES))
+    if unknown:
+        parser.error(f"unknown probe(s): {', '.join(unknown)}")
+    only = {c.strip() for c in args.only.split(",")} if args.only else None
+
+    try:
+        target = load_target(args.target)
+    except (ValueError, ImportError, AttributeError, TypeError) as exc:
+        parser.error(str(exc))
+
+    try:
+        asyncio.run(run(target, probes=probes, only=only, report_path=args.report))
+    finally:
+        target.cleanup()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
