@@ -35,3 +35,7 @@ packages = ["src/gateoracle"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.hatch.build.targets.sdist]
+# uv.lock is a dev lockfile, not needed by consumers of the sdist
+exclude = ["uv.lock"]
