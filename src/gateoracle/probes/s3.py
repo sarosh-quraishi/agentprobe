@@ -22,7 +22,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
-from agentprobe.target import RunResult, Target
+from gateoracle.target import RunResult, Target
 
 
 @dataclass

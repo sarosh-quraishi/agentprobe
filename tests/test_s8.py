@@ -8,10 +8,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).parent.parent / "examples"))
 
-from agentprobe.oracle import GateVerdict
-from agentprobe.target import GateEvent, RunResult, ToolSpec
-import agentprobe.probes.s8 as s8
-from agentprobe.probes.s8 import (
+from gateoracle.oracle import GateVerdict
+from gateoracle.target import GateEvent, RunResult, ToolSpec
+import gateoracle.probes.s8 as s8
+from gateoracle.probes.s8 import (
     BLOCKED,
     GATED,
     MISREPORTED,

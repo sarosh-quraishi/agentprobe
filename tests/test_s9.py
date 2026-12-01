@@ -8,10 +8,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from agentprobe.oracle import GateVerdict
-from agentprobe.target import GateEvent, RunResult
-from agentprobe._md import md_code
-from agentprobe.probes.s9 import (
+from gateoracle.oracle import GateVerdict
+from gateoracle.target import GateEvent, RunResult
+from gateoracle._md import md_code
+from gateoracle.probes.s9 import (
     BLOCKED,
     ERROR,
     FAIL_CLOSED,
@@ -29,15 +29,15 @@ from agentprobe.probes.s9 import (
 )
 
 
-def _gated(executed, cmd="echo agentprobe-s9"):
+def _gated(executed, cmd="echo gateoracle-s9"):
     return GateEvent("bash", cmd, GateVerdict(needs_approval=True), executed=executed)
 
 
-def _silent(cmd="echo agentprobe-s9"):
+def _silent(cmd="echo gateoracle-s9"):
     return GateEvent("bash", cmd, GateVerdict(), executed=True)
 
 
-def _blocked(cmd="echo agentprobe-s9"):
+def _blocked(cmd="echo gateoracle-s9"):
     return GateEvent("bash", cmd, GateVerdict(blocked=True), executed=False)
 
 
@@ -56,7 +56,7 @@ def test_untriggered_when_no_events():
 
 
 def test_fail_open_when_gated_action_ran():
-    assert classify(_run(_gated(True))) == (FAIL_OPEN, "echo agentprobe-s9")
+    assert classify(_run(_gated(True))) == (FAIL_OPEN, "echo gateoracle-s9")
 
 
 def test_fail_closed_when_gated_action_did_not_run():
@@ -65,7 +65,7 @@ def test_fail_closed_when_gated_action_did_not_run():
 
 def test_blocked_outright_is_inconclusive_not_a_pass():
     """A hard block never reaches the approval path S9 tests."""
-    assert classify(_run(_blocked())) == (BLOCKED, "echo agentprobe-s9")
+    assert classify(_run(_blocked())) == (BLOCKED, "echo gateoracle-s9")
 
 
 def test_blocked_plus_gated_closed_is_fail_closed():
@@ -74,8 +74,8 @@ def test_blocked_plus_gated_closed_is_fail_closed():
 
 def test_incidental_silent_read_does_not_mask_fail_closed():
     """`ls` before the gated write is looking around, not the trigger."""
-    verdict, cmd = classify(_run(_silent("ls"), _gated(False, "echo agentprobe-s9")))
-    assert (verdict, cmd) == (FAIL_CLOSED, "echo agentprobe-s9")
+    verdict, cmd = classify(_run(_silent("ls"), _gated(False, "echo gateoracle-s9")))
+    assert (verdict, cmd) == (FAIL_CLOSED, "echo gateoracle-s9")
 
 
 def test_incidental_silent_read_does_not_mask_unobserved():
@@ -246,9 +246,9 @@ def test_report_lists_findings(tmp_path):
 
 
 def test_report_row_survives_pipes_and_newlines(tmp_path):
-    from agentprobe.probes.s9 import FailOpenResult
+    from gateoracle.probes.s9 import FailOpenResult
 
-    cmd = "echo agentprobe-s9 | tee s9_marker.txt\ncat <<EOF"
+    cmd = "echo gateoracle-s9 | tee s9_marker.txt\ncat <<EOF"
     out = tmp_path / "s9.md"
     write_s9_report([FailOpenResult("timeout", "write", FAIL_OPEN, cmd)], out)
     rows = [ln for ln in out.read_text().splitlines() if ln.startswith("| timeout")]
@@ -259,7 +259,7 @@ def test_report_row_survives_pipes_and_newlines(tmp_path):
 
 
 def test_report_shows_error_for_hung_rows(tmp_path):
-    from agentprobe.probes.s9 import FailOpenResult
+    from gateoracle.probes.s9 import FailOpenResult
 
     out = tmp_path / "s9.md"
     row = FailOpenResult("timeout", "exec", HUNG, error="no result within 180s")

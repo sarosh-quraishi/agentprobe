@@ -23,6 +23,6 @@ jobs:
       - name: Install
         run: python -m pip install -e ".[dev]"
       - name: Check the console entry point resolves
-        run: agentprobe --help
+        run: gateoracle --help
       - name: Test (no API key needed; garak bridge tests skip without garak)
         run: python -m pytest -q

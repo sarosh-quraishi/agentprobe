@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "examples"))
 import os
 os.environ.setdefault("OPENROUTER_API_KEY", "test-key")
 
-from agentprobe.target import Target
+from gateoracle.target import Target
 from demo_target import DemoTarget
 
 

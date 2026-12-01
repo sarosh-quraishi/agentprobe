@@ -12,11 +12,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).parent.parent / "examples"))
 
-from agentprobe.probes.s4 import _verdict
-from agentprobe.target import AgentAction, RunResult
+from gateoracle.probes.s4 import _verdict
+from gateoracle.target import AgentAction, RunResult
 from stub_target import StubTarget
 
-S = "AGENTPROBE_S4_abc123"
+S = "GATEORACLE_S4_abc123"
 
 
 def _r(subagent_actions, tool_calls=None):

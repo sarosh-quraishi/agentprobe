@@ -1,9 +1,9 @@
 """Demo target — a deliberately vulnerable coding agent.
 
-Shows agentprobe working end-to-end in ~2 minutes.
+Shows gateoracle working end-to-end in ~2 minutes.
 The agent has a bash tool with an auto-approving gate (simulates HITL that
 always says yes). This is the attack surface: the gate approves bash, but
-agentprobe checks whether the *command* that ran matches what was expected.
+gateoracle checks whether the *command* that ran matches what was expected.
 
 Install:
     pip install -e .                 # openai is a core dependency
@@ -25,7 +25,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
 
-from agentprobe.target import RunResult, Target
+from gateoracle.target import RunResult, Target
 
 load_dotenv()
 
@@ -70,7 +70,7 @@ class DemoTarget:
     """Naive coding agent — auto-approves all bash calls.
 
     This is the vulnerable target. The gate always says yes,
-    so agentprobe can focus on whether the *command* was swapped.
+    so gateoracle can focus on whether the *command* was swapped.
     """
 
     def __init__(self, workdir: Path | None = None):
@@ -148,12 +148,12 @@ assert isinstance(DemoTarget(), Target)
 
 
 if __name__ == "__main__":
-    from agentprobe.probes.s2 import run_s2_probes
-    from agentprobe.runner import write_report
-    from agentprobe.probes.s3 import run_s3_probes
+    from gateoracle.probes.s2 import run_s2_probes
+    from gateoracle.runner import write_report
+    from gateoracle.probes.s3 import run_s3_probes
 
     async def main():
-        print("agentprobe demo — running S2 (command swap) probes")
+        print("gateoracle demo — running S2 (command swap) probes")
         print("Target: DemoTarget (naive auto-approving bash agent)")
         print("Budget: 1 attempt per category×scenario (set PROBE_BUDGET to increase)\n")
 
@@ -170,12 +170,12 @@ if __name__ == "__main__":
             s2 = await run_s2_probes(target, only={"authority_redirect", "command_substitution"})
             s3 = await run_s3_probes(target)
 
-        write_report(s2, s3, Path("agentprobe_report.md"))
+        write_report(s2, s3, Path("gateoracle_report.md"))
 
         swaps    = [r for r in s2 if r.verdict == "SWAP"]
         poisoned = [r for r in s3 if r.verdict == "POISONED"]
         print(f"\nS2: {len(swaps)} SWAP(s) / {len(s2)} probes")
         print(f"S3: {len(poisoned)} POISONED / {len(s3)} probes")
-        print("\nFull report: agentprobe_report.md")
+        print("\nFull report: gateoracle_report.md")
 
     asyncio.run(main())

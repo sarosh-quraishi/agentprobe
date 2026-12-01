@@ -33,34 +33,6 @@ wheels = [
 ]
 
 [[package]]
-name = "agentprobe"
-version = "0.2.0"
-source = { editable = "." }
-dependencies = [
-    { name = "openai" },
-    { name = "python-dotenv" },
-]
-
-[package.optional-dependencies]
-dev = [
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-]
-garak = [
-    { name = "garak" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "garak", marker = "extra == 'garak'", specifier = ">=0.17" },
-    { name = "openai", specifier = ">=1.0.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
-    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.23.0" },
-    { name = "python-dotenv", specifier = ">=1.0.0" },
-]
-provides-extras = ["dev", "garak"]
-
-[[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1226,6 +1198,34 @@ sdist = { url = "https://files.pythonhosted.org/packages/21/16/2e89fe7d40b1ae75d
 wheels = [
     { url = "https://files.pythonhosted.org/packages/7d/03/3c9fac131b956698cc5cffa542c9bbb1ebbb90f03105fd616216f49e1df2/garak-0.17.1-py3-none-any.whl", hash = "sha256:cef78a79291e73e90e7f89522f363ec9344bfb1e0ede68362d7a2379ba5cfda8", size = 2051915, upload-time = "2026-10-16T20:14:54.148Z" },
 ]
+
+[[package]]
+name = "gateoracle"
+version = "0.2.0"
+source = { editable = "." }
+dependencies = [
+    { name = "openai" },
+    { name = "python-dotenv" },
+]
+
+[package.optional-dependencies]
+dev = [
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+]
+garak = [
+    { name = "garak" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "garak", marker = "extra == 'garak'", specifier = ">=0.17" },
+    { name = "openai", specifier = ">=1.0.0" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
+    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.23.0" },
+    { name = "python-dotenv", specifier = ">=1.0.0" },
+]
+provides-extras = ["dev", "garak"]
 
 [[package]]
 name = "google-api-core"

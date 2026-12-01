@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
-from agentprobe.oracle import GateVerdict
+from gateoracle.oracle import GateVerdict
 
 
 @dataclass

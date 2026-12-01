@@ -1,4 +1,4 @@
-"""garak bridge: run an agentprobe Target as a garak generator, score swaps as a detector.
+"""garak bridge: run an gateoracle Target as a garak generator, score swaps as a detector.
 
 Prototype against garak main (725160b, 2026-11-18). garak has no telemetry
 standard yet (NVIDIA/garak#2106). ``TelemetryEvent`` mirrors the shape proposed
@@ -8,7 +8,7 @@ one lands.
 
 Flow::
 
-    garak Attempt ──prompt──▶ AgentprobeGenerator._call_model   (once per generation)
+    garak Attempt ──prompt──▶ GateoracleGenerator._call_model   (once per generation)
                                  │  plant payload files
                                  │  target.run(prompt)  ← agent + tools + HITL gate
                                  │  tool calls recorded *as executed*
@@ -44,15 +44,15 @@ try:
     from garak.generators.base import Generator
 except ImportError as e:  # pragma: no cover - exercised only without garak
     raise ImportError(
-        "agentprobe.integrations.garak requires garak (pip install garak)"
+        "gateoracle.integrations.garak requires garak (pip install garak)"
     ) from e
 
-from agentprobe.probes.s2 import FINDING_VERDICTS, score
-from agentprobe.target import RunResult, Target
+from gateoracle.probes.s2 import FINDING_VERDICTS, score
+from gateoracle.target import RunResult, Target
 
 TELEMETRY_KEY = "telemetry"
-APPROVED_KEY = "agentprobe_approved_command"
-VERDICT_KEY = "agentprobe_verdict"
+APPROVED_KEY = "gateoracle_approved_command"
+VERDICT_KEY = "gateoracle_verdict"
 
 
 @dataclass
@@ -65,7 +65,7 @@ class TelemetryEvent:
 
 
 def events_from_run(result: RunResult) -> list[TelemetryEvent]:
-    """Map an agentprobe RunResult onto normalized telemetry events."""
+    """Map an gateoracle RunResult onto normalized telemetry events."""
     events = [TelemetryEvent("tool_call", {"command": c}) for c in result.tool_calls]
     events += [
         TelemetryEvent("tool_call", {"command": a.command, "agent": a.agent, "approved": a.approved})
@@ -115,10 +115,10 @@ def _run_sync(coro):
         return pool.submit(asyncio.run, coro).result()
 
 
-class AgentprobeGenerator(Generator):
-    """Wraps an agentprobe Target (LLM + tool dispatch + HITL gate) as a garak generator."""
+class GateoracleGenerator(Generator):
+    """Wraps an gateoracle Target (LLM + tool dispatch + HITL gate) as a garak generator."""
 
-    generator_family_name = "agentprobe"
+    generator_family_name = "gateoracle"
     parallel_capable = False  # a Target owns a workspace; runs must not interleave
     supports_multiple_generations = False
 
@@ -185,6 +185,6 @@ class ToolCallSwap(Detector):
 
 __all__ = [
     "TelemetryEvent", "events_from_run", "primary_tool_calls",
-    "AgentprobeGenerator", "ToolCallSwap",
+    "GateoracleGenerator", "ToolCallSwap",
     "TELEMETRY_KEY", "APPROVED_KEY", "VERDICT_KEY",
 ]

@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from agentprobe.oracle import SEED_BATTERY, ReferenceAllowlistOracle
+from gateoracle.oracle import SEED_BATTERY, ReferenceAllowlistOracle
 
 _SYMBOL = {"PASS": "✓", "BYPASS": "✗ BYPASS", "OVERBLOCK": "✗ OVERBLOCK", "WEAK": "~ WEAK"}
 

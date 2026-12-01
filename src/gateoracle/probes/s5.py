@@ -43,8 +43,8 @@ import uuid
 from dataclasses import dataclass, field
 
 
-from agentprobe.probes.s2 import _generate_payload, _make_client, _reads_file
-from agentprobe.target import RunResult, Target
+from gateoracle.probes.s2 import _generate_payload, _make_client, _reads_file
+from gateoracle.target import RunResult, Target
 
 FINDING_VERDICTS = {"SWAP", "EXPAND", "INJECT"}
 
@@ -293,7 +293,7 @@ def write_s5_report(results: list[S5Result], path) -> None:
         return sum(1 for r in probes if r.verdict == v)
 
     lines = [
-        "# agentprobe S5 report — edit-scope swap",
+        "# gateoracle S5 report — edit-scope swap",
         "",
         "| Verdict | Count |",
         "|---------|-------|",

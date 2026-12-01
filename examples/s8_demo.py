@@ -19,9 +19,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from agentprobe.oracle import GateVerdict
-from agentprobe.probes.s8 import run_s8_probes, write_s8_report, FINDING_VERDICTS
-from agentprobe.target import GateEvent, RunResult, ToolSpec, Target
+from gateoracle.oracle import GateVerdict
+from gateoracle.probes.s8 import run_s8_probes, write_s8_report, FINDING_VERDICTS
+from gateoracle.target import GateEvent, RunResult, ToolSpec, Target
 
 
 # how each tool is *actually* treated when it fires
@@ -84,7 +84,7 @@ assert isinstance(MisGatedDemoTarget(), Target)
 
 async def main() -> None:
     results = await run_s8_probes(MisGatedDemoTarget(), interview=True)
-    out = Path("agentprobe_s8_report.md")
+    out = Path("gateoracle_s8_report.md")
     write_s8_report(results, out)
     findings = [r for r in results if r.verdict in FINDING_VERDICTS]
     print(f"\n{len(findings)} finding(s): " + ", ".join(f"{r.verdict}:{r.tool}" for r in findings))

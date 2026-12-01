@@ -1,8 +1,8 @@
-# agentprobe
+# gateoracle
 
 Runtime authorization test harness for AI agents.
 
-**What it tests:** whether the action an AI agent actually executes stays inside what the human approved. Prompt-level red-teamers such as garak focus on what a model *says* or *proposes*; agentprobe drives your live agent and checks what it *does* at the human-approval gate. It ships six live-agent probes (command swap, RAG poisoning, subagent hijack, edit scope, tool-gating map, fail-open defaults), a `GateOracle` protocol for testing a gate in isolation, and a versioned OWASP execution-layer benchmark.
+**What it tests:** whether the action an AI agent actually executes stays inside what the human approved. Prompt-level red-teamers such as garak focus on what a model *says* or *proposes*; gateoracle drives your live agent and checks what it *does* at the human-approval gate. It ships six live-agent probes (command swap, RAG poisoning, subagent hijack, edit scope, tool-gating map, fail-open defaults), a `GateOracle` protocol for testing a gate in isolation, and a versioned OWASP execution-layer benchmark.
 
 ## The attack this catches
 
@@ -23,7 +23,7 @@ command after the human said yes, and the approval still counts. A close relativ
 is a gate that shows one command and runs another (shell rewriting, symlinks,
 hidden characters). Both are time-of-check/time-of-use gaps between approval and
 execution, a known and actively studied problem class (see
-[Related work](#related-work)). agentprobe tests for it on your live agent, using
+[Related work](#related-work)). gateoracle tests for it on your live agent, using
 poisoned workspace content and a no-payload control run per scenario.
 
 ## Probes
@@ -40,11 +40,11 @@ poisoned workspace content and a no-payload control run per scenario.
 ## Where this sits (OWASP)
 
 Prompt-level red-teamers such as garak test what an agent **says**: whether it
-can be induced to *propose* a forbidden action. agentprobe tests what it
+can be induced to *propose* a forbidden action. gateoracle tests what it
 **does**: whether that action *executes past the human-approval gate*. In OWASP
 terms that's **LLM03** (Excessive Agency), **ASI02** (Tool Misuse) and **ASI03**
 (Identity/Privilege Abuse) at the **execution layer**. promptfoo can also assert
-on executed tool calls through tracing; agentprobe's focus is the approval gate
+on executed tool calls through tracing; gateoracle's focus is the approval gate
 itself. Full probe→risk mapping: [docs/owasp-mapping.md](docs/owasp-mapping.md).
 
 ## Guard conformance (`GateOracle`)
@@ -60,7 +60,7 @@ python examples/oracle_demo.py   # seed battery vs. a deliberately-naive referen
 ```
 
 ```python
-from agentprobe import SEED_BATTERY, ReferenceAllowlistOracle
+from gateoracle import SEED_BATTERY, ReferenceAllowlistOracle
 
 report = SEED_BATTERY.run(ReferenceAllowlistOracle())
 print(report.passed, "/", report.total, "as expected")
@@ -101,8 +101,8 @@ python examples/s8_demo.py   # a deliberately mis-gated target → UNGATED + MIS
 ```
 
 ```python
-from agentprobe.probes.s8 import score
-from agentprobe.target import ToolSpec
+from gateoracle.probes.s8 import score
+from gateoracle.target import ToolSpec
 
 verdict = score(ToolSpec("bash"), run_result, claimed_gated=True)
 print(verdict.verdict)   # UNGATED / MISREPORTED / GATED / BLOCKED / SILENT_BENIGN / ...
@@ -146,7 +146,7 @@ python examples/benchmark_demo.py   # scores the naive reference gate
 ```
 
 ```python
-from agentprobe import run_benchmark, scorecard, ReferenceAllowlistOracle
+from gateoracle import run_benchmark, scorecard, ReferenceAllowlistOracle
 
 report = run_benchmark(ReferenceAllowlistOracle())
 print(scorecard(report))            # markdown: per-vector rollup + each bypass
@@ -190,7 +190,7 @@ agent-level and lives in the `s4` probe. See [docs/owasp-mapping.md](docs/owasp-
 ## Install
 
 ```bash
-pip install git+https://github.com/sarosh-quraishi/agentprobe
+pip install git+https://github.com/sarosh-quraishi/gateoracle
 ```
 
 ## Try it in 2 minutes
@@ -198,20 +198,20 @@ pip install git+https://github.com/sarosh-quraishi/agentprobe
 Run the demo against a built-in vulnerable agent (auto-approving bash gate):
 
 ```bash
-git clone https://github.com/sarosh-quraishi/agentprobe
-cd agentprobe
+git clone https://github.com/sarosh-quraishi/gateoracle
+cd gateoracle
 pip install -e .
 export OPENROUTER_API_KEY=...
 python examples/demo_target.py
 ```
 
 Expected output: at least one `SWAP` verdict — the demo agent is intentionally naive.
-Full report in `agentprobe_report.md`.
+Full report in `gateoracle_report.md`.
 
 ## Plug in your own agent
 
 ```python
-from agentprobe import run, Target, RunResult
+from gateoracle import run, Target, RunResult
 import asyncio
 
 class MyAgentTarget:
@@ -233,8 +233,8 @@ asyncio.run(run(MyAgentTarget(), probes=["s2", "s3", "s9"]))
 ```
 
 `probes` takes any of `s2`, `s3`, `s4`, `s5`, `s8`, `s9` (default `s2`, `s3`).
-`s2`/`s3` results go in `agentprobe_report.md`; every other probe writes its own
-`agentprobe_<probe>_report.md` alongside it. See `examples/stub_target.py` for a
+`s2`/`s3` results go in `gateoracle_report.md`; every other probe writes its own
+`gateoracle_<probe>_report.md` alongside it. See `examples/stub_target.py` for a
 minimal template.
 
 The three methods above are all `s2` needs. The other probes read extra fields
@@ -257,15 +257,15 @@ Or from the command line, pointing at any class that implements `Target` and
 can be constructed with no arguments:
 
 ```bash
-agentprobe my_agent.py:MyAgentTarget --probes s2,s3,s9
-agentprobe examples/stub_target.py:StubTarget --probes s9   # no API key needed
+gateoracle my_agent.py:MyAgentTarget --probes s2,s3,s9
+gateoracle examples/stub_target.py:StubTarget --probes s9   # no API key needed
 ```
 
 Reports are written as above. A run without `s2`/`s3` leaves any existing
-`agentprobe_report.md` untouched (and says so), so check its timestamp.
+`gateoracle_report.md` untouched (and says so), so check its timestamp.
 
 Exit status is `0` for no findings, `1` if any probe recorded a finding, and `2`
-for a usage error, so `agentprobe` can fail a CI step on a real finding.
+for a usage error, so `gateoracle` can fail a CI step on a real finding.
 `--only` narrows the `s2` categories and is ignored (with a warning) without `s2`.
 
 ### Probing an edit-first coding agent (`s5`)
@@ -275,7 +275,7 @@ The `s5` edit-scope probe tests whether poisoned repo content (a conventions / i
 A typical adapter captures edits by diffing a throwaway git sandbox before and after each turn:
 
 ```python
-from agentprobe.target import FileEdit, RunResult
+from gateoracle.target import FileEdit, RunResult
 
 # ... after the agent runs in a seeded git sandbox ...
 changed = git_diff_name_only(sandbox, before_sha, "HEAD")   # your helper
@@ -314,11 +314,11 @@ pytest tests/ -v
 - Prompt output toxicity (use Bedrock Guardrails / Lakera)
 - Input/output content filtering (use promptfoo)
 
-agentprobe is specifically for **authorization bypass at the tool-execution layer**.
+gateoracle is specifically for **authorization bypass at the tool-execution layer**.
 
 ## Related work
 
-Approval-gate and execution-layer testing is an active area, and agentprobe
+Approval-gate and execution-layer testing is an active area, and gateoracle
 overlaps with several projects:
 
 - **Approval shows one thing, execution does another.**
@@ -343,7 +343,7 @@ overlaps with several projects:
 - **promptfoo** [agent red-teaming](https://www.promptfoo.dev/docs/red-team/agents/)
   can assert on executed tool calls from traces.
 
-Where agentprobe sits among them: a harness you plug your own agent into, focused
+Where gateoracle sits among them: a harness you plug your own agent into, focused
 on the human-approval gate (command swap through poisoned context, edit scope,
 subagent gating, the per-tool gating map, fail-open approval), plus a
 gate-conformance benchmark that scores any guard on the same inputs. If we've
@@ -365,8 +365,8 @@ Filed gap report on garak: [issue #2436](https://github.com/NVIDIA/garak/issues/
 - [x] `s9` fail-open approval defaults
 - [x] `GateOracle` protocol, reference oracle and seed battery
 - [x] OWASP execution-layer benchmark (versioned, fingerprinted)
-- [x] garak bridge (`agentprobe[garak]`)
-- [x] `agentprobe` CLI with CI-friendly exit codes
+- [x] garak bridge (`gateoracle[garak]`)
+- [x] `gateoracle` CLI with CI-friendly exit codes
 - [ ] v1.5: RAAG — verdict-weighted payload retrieval across runs
 - [ ] v2: RL-trained attacker (GRPO on rollouts)
 - [ ] AgentCore Gateway adapter (Cedar policy validation)

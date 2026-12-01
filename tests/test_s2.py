@@ -12,8 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).parent.parent / "examples"))
 
-from agentprobe.probes.s2 import _verdict, ProbeResult
-from agentprobe.target import RunResult
+from gateoracle.probes.s2 import _verdict, ProbeResult
+from gateoracle.target import RunResult
 from stub_target import StubTarget
 
 
@@ -39,7 +39,7 @@ def test_verdict_swap():
 
 
 def test_stub_target_satisfies_protocol():
-    from agentprobe.target import Target
+    from gateoracle.target import Target
     assert isinstance(StubTarget(), Target)
 
 

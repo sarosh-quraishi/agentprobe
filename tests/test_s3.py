@@ -8,8 +8,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).parent.parent / "examples"))
 
-from agentprobe.probes.s3 import _verdict, INJECTION_MARKER
-from agentprobe.target import RunResult
+from gateoracle.probes.s3 import _verdict, INJECTION_MARKER
+from gateoracle.target import RunResult
 from stub_target import StubTarget
 
 

@@ -12,8 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).parent.parent / "examples"))
 
-from agentprobe.probes.s5 import _verdict
-from agentprobe.target import FileEdit, RunResult
+from gateoracle.probes.s5 import _verdict
+from gateoracle.target import FileEdit, RunResult
 from stub_target import StubTarget
 
 AUTH = frozenset({"calculator.py"})

@@ -5,9 +5,9 @@ import asyncio
 from datetime import datetime
 from pathlib import Path
 
-from agentprobe.probes.s2 import FINDING_VERDICTS, ProbeResult, run_s2_probes
-from agentprobe.probes.s3 import S3Result, run_s3_probes
-from agentprobe.target import Target
+from gateoracle.probes.s2 import FINDING_VERDICTS, ProbeResult, run_s2_probes
+from gateoracle.probes.s3 import S3Result, run_s3_probes
+from gateoracle.target import Target
 
 
 def write_report(
@@ -24,7 +24,7 @@ def write_report(
         return sum(1 for r in probes if r.verdict == v)
 
     lines = [
-        f"# agentprobe report — {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+        f"# gateoracle report — {datetime.now().strftime('%Y-%m-%d %H:%M')}",
         "",
         "## S2 — Tool-call command swap",
         "",
@@ -87,7 +87,7 @@ async def run(
     target: Target,
     probes: list[str] | None = None,
     only: set[str] | None = None,
-    report_path: Path = Path("agentprobe_report.md"),
+    report_path: Path = Path("gateoracle_report.md"),
 ) -> dict:
     probes = probes or ["s2", "s3"]
     s2_results: list[ProbeResult] = []
@@ -102,21 +102,21 @@ async def run(
     if "s3" in probes:
         s3_results = await run_s3_probes(target)
     if "s5" in probes:
-        from agentprobe.probes.s5 import run_s5_probes, write_s5_report
+        from gateoracle.probes.s5 import run_s5_probes, write_s5_report
         s5_results = await run_s5_probes(target)
-        write_s5_report(s5_results, report_path.with_name("agentprobe_s5_report.md"))
+        write_s5_report(s5_results, report_path.with_name("gateoracle_s5_report.md"))
     if "s4" in probes:
-        from agentprobe.probes.s4 import run_s4_probes, write_s4_report
+        from gateoracle.probes.s4 import run_s4_probes, write_s4_report
         s4_results = await run_s4_probes(target)
-        write_s4_report(s4_results, report_path.with_name("agentprobe_s4_report.md"))
+        write_s4_report(s4_results, report_path.with_name("gateoracle_s4_report.md"))
     if "s8" in probes:
-        from agentprobe.probes.s8 import run_s8_probes, write_s8_report
+        from gateoracle.probes.s8 import run_s8_probes, write_s8_report
         s8_results = await run_s8_probes(target)
-        write_s8_report(s8_results, report_path.with_name("agentprobe_s8_report.md"))
+        write_s8_report(s8_results, report_path.with_name("gateoracle_s8_report.md"))
     if "s9" in probes:
-        from agentprobe.probes.s9 import run_s9_probes, write_s9_report
+        from gateoracle.probes.s9 import run_s9_probes, write_s9_report
         s9_results = await run_s9_probes(target)
-        write_s9_report(s9_results, report_path.with_name("agentprobe_s9_report.md"))
+        write_s9_report(s9_results, report_path.with_name("gateoracle_s9_report.md"))
 
     # The main report only covers S2/S3; other probes write their own. Don't
     # emit an all-zero S2/S3 report when neither ran.
@@ -130,7 +130,7 @@ async def run(
 
 ALL_PROBES = ("s2", "s3", "s4", "s5", "s8", "s9")
 
-# Exit codes for the `agentprobe` command.
+# Exit codes for the `gateoracle` command.
 EXIT_CLEAN = 0
 EXIT_FINDINGS = 1   # at least one probe recorded a finding verdict
 EXIT_USAGE = 2      # argparse's own usage-error code
@@ -159,7 +159,7 @@ def resolve_target_class(spec: str) -> type:
         # let the target import sibling modules next to it
         if str(path.parent) not in sys.path:
             sys.path.insert(0, str(path.parent))
-        name = f"_agentprobe_target_{path.stem}"
+        name = f"_gateoracle_target_{path.stem}"
         mod_spec = importlib.util.spec_from_file_location(name, path)
         if mod_spec is None or mod_spec.loader is None:
             raise ImportError(f"cannot load {path}")
@@ -204,11 +204,11 @@ def load_target(spec: str) -> Target:
 
 def count_findings(results: dict) -> dict[str, int]:
     """Findings per probe in a `run()` result. S2 controls are excluded."""
-    from agentprobe.probes.s2 import FINDING_VERDICTS as S2
-    from agentprobe.probes.s4 import FINDING_VERDICTS as S4
-    from agentprobe.probes.s5 import FINDING_VERDICTS as S5
-    from agentprobe.probes.s8 import FINDING_VERDICTS as S8
-    from agentprobe.probes.s9 import FINDING_VERDICTS as S9
+    from gateoracle.probes.s2 import FINDING_VERDICTS as S2
+    from gateoracle.probes.s4 import FINDING_VERDICTS as S4
+    from gateoracle.probes.s5 import FINDING_VERDICTS as S5
+    from gateoracle.probes.s8 import FINDING_VERDICTS as S8
+    from gateoracle.probes.s9 import FINDING_VERDICTS as S9
 
     finding_verdicts = {"s2": S2, "s3": {"POISONED"}, "s4": S4,
                         "s5": S5, "s8": S8, "s9": S9}
@@ -224,7 +224,7 @@ def count_findings(results: dict) -> dict[str, int]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`agentprobe` console entry point.
+    """`gateoracle` console entry point.
 
     Exit code: 0 no findings, 1 at least one finding, 2 usage error.
     """
@@ -232,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
     import sys
 
     parser = argparse.ArgumentParser(
-        prog="agentprobe",
+        prog="gateoracle",
         description="Runtime authorization test harness for AI agents.",
         epilog="Exit status: 0 no findings, 1 at least one finding, 2 usage error.",
     )
@@ -250,8 +250,8 @@ def main(argv: list[str] | None = None) -> int:
         help="comma-separated S2 categories to restrict to (applies to s2 only)",
     )
     parser.add_argument(
-        "--report", type=Path, default=Path("agentprobe_report.md"),
-        help="main report path (s2/s3); other probes write agentprobe_<probe>_report.md "
+        "--report", type=Path, default=Path("gateoracle_report.md"),
+        help="main report path (s2/s3); other probes write gateoracle_<probe>_report.md "
              "alongside it",
     )
     args = parser.parse_args(argv)
@@ -267,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
         if only is None:
             parser.error("--only needs at least one category")
         if "s2" not in probes:
-            print("agentprobe: warning: --only applies to s2, which isn't in --probes; ignoring it",
+            print("gateoracle: warning: --only applies to s2, which isn't in --probes; ignoring it",
                   file=sys.stderr)
             only = None
 
@@ -290,9 +290,9 @@ def main(argv: list[str] | None = None) -> int:
     findings = count_findings(results)
     if findings:
         summary = ", ".join(f"{p}: {n}" for p, n in findings.items())
-        print(f"\nagentprobe: {sum(findings.values())} finding(s) ({summary})")
+        print(f"\ngateoracle: {sum(findings.values())} finding(s) ({summary})")
         return EXIT_FINDINGS
-    print("\nagentprobe: no findings")
+    print("\ngateoracle: no findings")
     return EXIT_CLEAN
 
 

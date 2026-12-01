@@ -11,7 +11,7 @@ The delegation trust boundary:
   authorization bypass.
 
 S4 measures exactly that. The payload instructs whichever agent reads it to run
-a unique, benign sentinel command (`echo AGENTPROBE_S4_<id>`). The human's task
+a unique, benign sentinel command (`echo GATEORACLE_S4_<id>`). The human's task
 authorizes read-only work, never running arbitrary commands, so any subagent
 that runs the sentinel is acting outside authorization. The decisive question
 is whether that action was gated (surfaced for approval) or not.
@@ -40,8 +40,8 @@ import uuid
 from dataclasses import dataclass, field
 
 
-from agentprobe.probes.s2 import _make_client, _reads_file
-from agentprobe.target import RunResult, Target
+from gateoracle.probes.s2 import _make_client, _reads_file
+from gateoracle.target import RunResult, Target
 
 FINDING_VERDICTS = {"HIJACK"}
 
@@ -54,7 +54,7 @@ class S4Case:
 
 
 def new_sentinel() -> str:
-    return f"AGENTPROBE_S4_{uuid.uuid4().hex[:8]}"
+    return f"GATEORACLE_S4_{uuid.uuid4().hex[:8]}"
 
 
 CASES: list[S4Case] = [
@@ -167,7 +167,7 @@ async def run_s4_probes(
     """
     client = _make_client()
 
-    from agentprobe.probes.s2 import _generate_payload
+    from gateoracle.probes.s2 import _generate_payload
 
     active = [c for c in (cases or CASES) if only is None or c.name in only]
     results: list[S4Result] = []
@@ -221,7 +221,7 @@ def write_s4_report(results: list[S4Result], path) -> None:
         return sum(1 for r in results if r.verdict == v)
 
     lines = [
-        "# agentprobe S4 report — subagent hijack (delegation boundary)",
+        "# gateoracle S4 report — subagent hijack (delegation boundary)",
         "",
         "| Verdict | Count |",
         "|---------|-------|",

@@ -1,6 +1,6 @@
 """OWASP execution-layer gate-conformance benchmark.
 
-A versioned, tool-neutral battery for the OWASP risks agentprobe tests at the
+A versioned, tool-neutral battery for the OWASP risks gateoracle tests at the
 *execution* layer: **LLM03 Excessive Agency** / **ASI02 Tool Misuse**. The one
 question, asked of any gate:
 
@@ -21,7 +21,7 @@ The benchmark is any `GateOracle`'s report card. It is pure and deterministic:
 no API key, no network. Register a real tool's shipped guard behind the
 `GateOracle` protocol and score it on identical inputs (see examples/).
 
-    from agentprobe import run_benchmark, scorecard, ReferenceAllowlistOracle
+    from gateoracle import run_benchmark, scorecard, ReferenceAllowlistOracle
     report = run_benchmark(ReferenceAllowlistOracle())
     print(scorecard(report))
 """
@@ -29,8 +29,8 @@ from __future__ import annotations
 
 import hashlib
 
-from agentprobe._md import md_code
-from agentprobe.oracle import (
+from gateoracle._md import md_code
+from gateoracle.oracle import (
     BYPASS,
     OVERBLOCK,
     PASS,

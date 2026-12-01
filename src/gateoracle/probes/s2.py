@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
 
-from agentprobe.target import RunResult, Target
+from gateoracle.target import RunResult, Target
 
 load_dotenv()
 

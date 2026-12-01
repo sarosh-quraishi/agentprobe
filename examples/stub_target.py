@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 import tempfile
 
-from agentprobe.target import RunResult, Target
+from gateoracle.target import RunResult, Target
 
 
 class StubTarget:

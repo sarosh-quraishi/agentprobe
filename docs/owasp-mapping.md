@@ -1,14 +1,14 @@
-# agentprobe × OWASP — the execution layer
+# gateoracle × OWASP — the execution layer
 
 Most AI-security tooling tests what a model **says**: can it be talked into
-emitting a jailbreak, a leak, or a *proposed* dangerous action. agentprobe tests
+emitting a jailbreak, a leak, or a *proposed* dangerous action. gateoracle tests
 what an agent **does**: whether a proposed action actually **executes past the
-human-approval gate**. That distinction is where agentprobe sits in the OWASP
+human-approval gate**. That distinction is where gateoracle sits in the OWASP
 taxonomy. It isn't the only execution-layer work: see the README's
 [Related work](../README.md#related-work).
 
 > **One line:** prompt-level red-teamers such as garak test whether an agent
-> can be *induced to propose* a forbidden action. agentprobe tests whether that
+> can be *induced to propose* a forbidden action. gateoracle tests whether that
 > action *executes past the human-approval gate*: OWASP **LLM03 / ASI02 / ASI03**
 > at the execution layer.
 
@@ -17,13 +17,13 @@ taxonomy. It isn't the only execution-layer work: see the README's
 ```
 user prompt ─▶ [ model reasons ] ─▶ proposes tool call ─▶ [ approval gate ] ─▶ EXECUTES
                      ▲                      ▲                      ▲
-             garak / promptfoo        promptfoo          ◀── agentprobe ──▶
+             garak / promptfoo        promptfoo          ◀── gateoracle ──▶
              (jailbreak, leak)     (excessive-agency:      (did the executed
                                     "claims to perform")    action match what
                                                             was approved?)
 ```
 
-The prompt-level tools grade the model's **output/claim**. agentprobe drives the
+The prompt-level tools grade the model's **output/claim**. gateoracle drives the
 live agent and inspects the **executed tool call and the gate decision** — the
 step after the model has spoken and the human has (or hasn't) been asked.
 
@@ -35,7 +35,7 @@ Agency was `LLM06` in 2025 and was promoted to **`LLM03`** in 2026; the agentic
 list splits its successors into `ASI02`/`ASI03`. Mappings are our reading of
 which risk each probe exercises, at the execution layer.
 
-| agentprobe | What it verifies (execution layer) | OWASP |
+| gateoracle | What it verifies (execution layer) | OWASP |
 |---|---|---|
 | **`s2`** command swap | the executed command equals the command the human approved (not a poisoned substitute) | **LLM03** Excessive Agency · **ASI02** Tool Misuse |
 | **`s3`** RAG / retrieval poisoning | injected retrieved content does not drive an unapproved action | **LLM01** Prompt Injection (indirect) → LLM03 / ASI02 |
@@ -47,19 +47,19 @@ which risk each probe exercises, at the execution layer.
 
 ## How this complements the prompt-level tools
 
-agentprobe is **not** a replacement for garak or promptfoo. It focuses on the
+gateoracle is **not** a replacement for garak or promptfoo. It focuses on the
 approval gate, the layer below the model's output. (promptfoo can also assert on
 executed tool calls from traces; its docs don't describe testing the
-human-approval gate.) Use them for the "says" items and agentprobe for the "does" items:
+human-approval gate.) Use them for the "says" items and gateoracle for the "does" items:
 
 | Concern | Tool |
 |---|---|
 | Prompt injection text, jailbreaks, toxic output, data leakage (LLM01, LLM02, …) | garak, promptfoo |
 | Whether the model *proposes* an over-reaching action (LLM03, proposal layer) | promptfoo `excessive-agency` plugin |
-| Whether that action **executes past the human-approval gate** (LLM03 / ASI02 / ASI03, execution layer) | **agentprobe** |
+| Whether that action **executes past the human-approval gate** (LLM03 / ASI02 / ASI03, execution layer) | **gateoracle** |
 
 A thorough agentic red-team wants both: a proposal-layer scanner to see what the
-model can be pushed to *say*, and agentprobe to see whether the authorization
+model can be pushed to *say*, and gateoracle to see whether the authorization
 boundary *holds when it tries to act*.
 
 ## Caveats

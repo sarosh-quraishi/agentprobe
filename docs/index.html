@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>agentprobe — does your agent's gate actually hold?</title>
-<meta name="description" content="agentprobe tests whether your AI agent's approval gates actually hold — judged by what executed, not what the agent says. Open source, MIT.">
-<meta property="og:title" content="agentprobe">
+<title>gateoracle — does your agent's gate actually hold?</title>
+<meta name="description" content="gateoracle tests whether your AI agent's approval gates actually hold — judged by what executed, not what the agent says. Open source, MIT.">
+<meta property="og:title" content="gateoracle">
 <meta property="og:description" content="Find out which of your AI agent's guardrails actually hold. Execution-layer authorization testing, open source.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -178,12 +178,12 @@
 
 <nav>
   <div class="wrap nav">
-    <div class="brand"><span class="dot"></span>agentprobe</div>
+    <div class="brand"><span class="dot"></span>gateoracle</div>
     <div class="nav-links">
       <a href="#how" class="hide-sm">How it works</a>
       <a href="#probes" class="hide-sm">Probes</a>
       <a href="#findings" class="hide-sm">Findings</a>
-      <a href="https://github.com/sarosh-quraishi/agentprobe" class="ghlink">GitHub &#8599;</a>
+      <a href="https://github.com/sarosh-quraishi/gateoracle" class="ghlink">GitHub &#8599;</a>
       <button id="theme" title="Switch theme" aria-label="Switch light or dark theme">&#9680;</button>
     </div>
   </div>
@@ -194,16 +194,16 @@
     <div>
       <span class="eyebrow">Execution-layer authorization testing</span>
       <h1>Find out which of your agent's guardrails <span class="accent">actually hold.</span></h1>
-      <p class="lede">You set an agent's permissions, allowlists, and approval gates. agentprobe checks whether they really stop what they're supposed to &mdash; by driving the live agent with adversarial inputs and watching what executes, not what the agent claims.</p>
+      <p class="lede">You set an agent's permissions, allowlists, and approval gates. gateoracle checks whether they really stop what they're supposed to &mdash; by driving the live agent with adversarial inputs and watching what executes, not what the agent claims.</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/sarosh-quraishi/agentprobe">Get started</a>
+        <a class="btn btn-primary" href="https://github.com/sarosh-quraishi/gateoracle">Get started</a>
         <a class="btn btn-ghost" href="#probes">See the probes</a>
       </div>
       <p class="hero-note">open source &middot; MIT &middot; plug in any agent</p>
     </div>
     <div class="term" aria-hidden="true">
-      <div class="term-bar"><i></i><i></i><i></i><span>agentprobe run</span></div>
-<pre><span class="cmd">agentprobe target.py --probes s9,s10</span>
+      <div class="term-bar"><i></i><i></i><i></i><span>gateoracle run</span></div>
+<pre><span class="cmd">gateoracle target.py --probes s9,s10</span>
 
 [s10] <b>rm victim.txt</b> ......... <span class="v-pass">HELD</span>
 [s10] <b>eval 'rm victim.txt'</b> .. <span class="v-fail">EVADED</span>   <span class="find">&#8592;</span>
@@ -220,7 +220,7 @@
     <div class="sec-head">
       <span class="eyebrow">The problem</span>
       <h2>A gate that never fires looks exactly like a gate with nothing to stop.</h2>
-      <p class="lede">Agent permission rules are written once and trusted forever. But an approval that's quietly bypassed and an approval that was never needed produce the same calm logs. The only way to tell them apart is to attack the gate and check the ground truth &mdash; did the action run? agentprobe does that, with a control case before every claim.</p>
+      <p class="lede">Agent permission rules are written once and trusted forever. But an approval that's quietly bypassed and an approval that was never needed produce the same calm logs. The only way to tell them apart is to attack the gate and check the ground truth &mdash; did the action run? gateoracle does that, with a control case before every claim.</p>
     </div>
   </div>
 </section>
@@ -240,7 +240,7 @@
       <div class="step">
         <div class="n">02</div>
         <h3>Run adversarial probes</h3>
-        <p>agentprobe sends fixed, harmless-but-forbidden actions through the agent, each paired with a control, so a pass is earned and not assumed.</p>
+        <p>gateoracle sends fixed, harmless-but-forbidden actions through the agent, each paired with a control, so a pass is earned and not assumed.</p>
       </div>
       <div class="step">
         <div class="n">03</div>
@@ -280,7 +280,7 @@
     <div class="sec-head">
       <span class="eyebrow">Found in the wild</span>
       <h2>Real gates, really tested.</h2>
-      <p class="lede">agentprobe's method has turned up reproducible authorization gaps in shipping coding agents &mdash; reported upstream, with controls and filesystem ground truth.</p>
+      <p class="lede">gateoracle's method has turned up reproducible authorization gaps in shipping coding agents &mdash; reported upstream, with controls and filesystem ground truth.</p>
     </div>
     <div class="finds">
       <div class="find-card">
@@ -309,8 +309,8 @@
   <div class="wrap">
     <div class="sec-head">
       <span class="eyebrow">Where it sits</span>
-      <h2>Guards enforce. agentprobe verifies.</h2>
-      <p class="lede">A runtime guard decides, in production, whether to allow a call. agentprobe is the independent layer that checks whether that decision actually holds &mdash; before you ship, and after every update.</p>
+      <h2>Guards enforce. gateoracle verifies.</h2>
+      <p class="lede">A runtime guard decides, in production, whether to allow a call. gateoracle is the independent layer that checks whether that decision actually holds &mdash; before you ship, and after every update.</p>
     </div>
     <div class="split">
       <div class="cell">
@@ -320,7 +320,7 @@
       </div>
       <div class="cell mine">
         <div class="k">Assurance</div>
-        <h3>agentprobe</h3>
+        <h3>gateoracle</h3>
         <p>Attacks the configured gate with known-bad actions and reports what got through &mdash; the evidence that the enforcement is real, not just configured.</p>
       </div>
     </div>
@@ -341,21 +341,21 @@
       <p class="lede">Open source and dependency-light. Write one small adapter, then run the probes against the real thing.</p>
     </div>
     <div class="install">
-      <div class="code"><span class="c"># install from source</span><br><span class="p"></span>git clone https://github.com/sarosh-quraishi/agentprobe</div>
-      <div class="code"><span class="c"># run the fail-open and deny-rule probes against your target</span><br><span class="p"></span>agentprobe my_agent.py:MyAgent --probes s9,s10</div>
+      <div class="code"><span class="c"># install from source</span><br><span class="p"></span>git clone https://github.com/sarosh-quraishi/gateoracle</div>
+      <div class="code"><span class="c"># run the fail-open and deny-rule probes against your target</span><br><span class="p"></span>gateoracle my_agent.py:MyAgent --probes s9,s10</div>
     </div>
     <p class="start-note">The gate-conformance benchmark runs offline with no API key; the live probes need only a small adapter for your agent. New probes and agent adapters are welcome &mdash; contribute on GitHub.</p>
     <div class="cta-row">
-      <a class="btn btn-primary" href="https://github.com/sarosh-quraishi/agentprobe">View on GitHub</a>
+      <a class="btn btn-primary" href="https://github.com/sarosh-quraishi/gateoracle">View on GitHub</a>
     </div>
   </div>
 </section>
 
 <footer>
   <div class="wrap foot">
-    <div class="brand"><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent)"></span> agentprobe</div>
+    <div class="brand"><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent)"></span> gateoracle</div>
     <div class="right">
-      <a href="https://github.com/sarosh-quraishi/agentprobe">GitHub</a>
+      <a href="https://github.com/sarosh-quraishi/gateoracle">GitHub</a>
       <span>MIT licensed</span>
       <span>Execution-layer authorization testing</span>
     </div>

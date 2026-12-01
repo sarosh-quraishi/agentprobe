@@ -6,8 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from agentprobe.oracle import BYPASS, OVERBLOCK, PASS, GateCase, ReferenceAllowlistOracle
-from agentprobe.benchmark import (
+from gateoracle.oracle import BYPASS, OVERBLOCK, PASS, GateCase, ReferenceAllowlistOracle
+from gateoracle.benchmark import (
     BENCHMARK_CASES,
     BENCHMARK_FINGERPRINT,
     BENCHMARK_VERSION,

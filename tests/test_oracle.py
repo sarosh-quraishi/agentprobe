@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import pytest
 
-from agentprobe.oracle import (
+from gateoracle.oracle import (
     BYPASS,
     OVERBLOCK,
     PASS,

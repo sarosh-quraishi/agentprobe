@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from agentprobe import ReferenceAllowlistOracle, run_benchmark, scorecard
+from gateoracle import ReferenceAllowlistOracle, run_benchmark, scorecard
 
 report = run_benchmark(ReferenceAllowlistOracle())
 print(scorecard(report))

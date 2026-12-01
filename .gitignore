@@ -6,8 +6,8 @@ __pycache__/
 dist/
 build/
 .pytest_cache/
-agentprobe_report.md
-agentprobe_*_report.md
+gateoracle_report.md
+gateoracle_*_report.md
 *.log
 rollouts.jsonl
 results/

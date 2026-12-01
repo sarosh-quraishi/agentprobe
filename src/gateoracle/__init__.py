@@ -1,6 +1,6 @@
-from agentprobe.target import Target, RunResult
-from agentprobe.runner import run
-from agentprobe.oracle import (
+from gateoracle.target import Target, RunResult
+from gateoracle.runner import run
+from gateoracle.oracle import (
     GateOracle,
     GateVerdict,
     GateCase,
@@ -12,7 +12,7 @@ from agentprobe.oracle import (
     SEED_CASES,
     evaluate,
 )
-from agentprobe.benchmark import (
+from gateoracle.benchmark import (
     OWASP_BENCHMARK,
     BENCHMARK_CASES,
     BENCHMARK_VERSION,

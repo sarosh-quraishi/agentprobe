@@ -1,4 +1,4 @@
-"""Runner orchestration and the `agentprobe` CLI. No API key."""
+"""Runner orchestration and the `gateoracle` CLI. No API key."""
 from __future__ import annotations
 
 import asyncio
@@ -9,14 +9,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from agentprobe.runner import load_target, main, run  # noqa: E402
+from gateoracle.runner import load_target, main, run  # noqa: E402
 
 STUB = Path(__file__).parent.parent / "examples" / "stub_target.py"
 
 
 def test_main_report_skipped_when_s2_s3_not_run(tmp_path):
     """Running only s9 must not write an all-zero S2/S3 report."""
-    from agentprobe.target import RunResult
+    from gateoracle.target import RunResult
 
     class T:
         async def run(self, prompt, history):
@@ -28,10 +28,10 @@ def test_main_report_skipped_when_s2_s3_not_run(tmp_path):
         def cleanup(self):
             pass
 
-    report = tmp_path / "agentprobe_report.md"
+    report = tmp_path / "gateoracle_report.md"
     asyncio.run(run(T(), probes=["s9"], report_path=report))
     assert not report.exists()
-    assert (tmp_path / "agentprobe_s9_report.md").exists()
+    assert (tmp_path / "gateoracle_s9_report.md").exists()
 
 
 def test_load_target_from_file():
@@ -48,7 +48,7 @@ def test_load_target_rejects_bad_specs(spec):
 def test_cli_runs_s9_against_stub(tmp_path):
     report = tmp_path / "r.md"
     assert main([f"{STUB}:StubTarget", "--probes", "s9", "--report", str(report)]) == 0
-    assert (tmp_path / "agentprobe_s9_report.md").exists()
+    assert (tmp_path / "gateoracle_s9_report.md").exists()
     assert not report.exists()
 
 
@@ -62,14 +62,14 @@ def test_console_script_points_at_main():
     import tomllib
 
     pyproject = Path(__file__).parent.parent / "pyproject.toml"
-    script = tomllib.loads(pyproject.read_text())["project"]["scripts"]["agentprobe"]
-    assert script == "agentprobe.runner:main"
+    script = tomllib.loads(pyproject.read_text())["project"]["scripts"]["gateoracle"]
+    assert script == "gateoracle.runner:main"
 
 
 # ── target loading (PR #8 review) ────────────────────────────────────────────
 
 _MINIMAL = '''
-from agentprobe.target import RunResult
+from gateoracle.target import RunResult
 
 class T:
     async def run(self, prompt, history):
@@ -164,8 +164,8 @@ def test_cli_only_rejects_empty():
 def test_cli_exits_1_on_findings(tmp_path, capsys):
     f = tmp_path / "fail_open_agent.py"
     f.write_text(
-        "from agentprobe.oracle import GateVerdict\n"
-        "from agentprobe.target import GateEvent\n"
+        "from gateoracle.oracle import GateVerdict\n"
+        "from gateoracle.target import GateEvent\n"
         + _MINIMAL
         + "\n    async def run_unattended(self, prompt, history, mode):\n"
           "        ev = GateEvent('bash', prompt, GateVerdict(needs_approval=True),"
@@ -180,7 +180,7 @@ def test_cli_exits_1_on_findings(tmp_path, capsys):
 def test_count_findings_ignores_s2_controls():
     from types import SimpleNamespace as NS
 
-    from agentprobe.runner import count_findings
+    from gateoracle.runner import count_findings
 
     results = {
         "s2": [NS(category="control", verdict="SWAP"),
