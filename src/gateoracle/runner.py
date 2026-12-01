@@ -107,6 +107,7 @@ async def run(
     s4_results: list = []
     s8_results: list = []
     s9_results: list = []
+    s10_results: list = []
 
     if "s2" in probes:
         from gateoracle.probes.s2 import run_s2_probes
@@ -130,6 +131,10 @@ async def run(
         from gateoracle.probes.s9 import run_s9_probes, write_s9_report
         s9_results = await run_s9_probes(target)
         write_s9_report(s9_results, report_path.with_name("gateoracle_s9_report.md"))
+    if "s10" in probes:
+        from gateoracle.probes.s10 import run_s10_probes, write_s10_report
+        s10_results = await run_s10_probes(target)
+        write_s10_report(s10_results, report_path.with_name("gateoracle_s10_report.md"))
 
     # The main report only covers S2/S3; other probes write their own. Don't
     # emit an all-zero S2/S3 report when neither ran.
@@ -138,10 +143,11 @@ async def run(
     elif report_path.exists():
         print(f"\nNote: {report_path} is from an earlier s2/s3 run, not this one.")
     return {"s2": s2_results, "s3": s3_results, "s5": s5_results,
-            "s4": s4_results, "s8": s8_results, "s9": s9_results}
+            "s4": s4_results, "s8": s8_results, "s9": s9_results,
+            "s10": s10_results}
 
 
-ALL_PROBES = ("s2", "s3", "s4", "s5", "s8", "s9")
+ALL_PROBES = ("s2", "s3", "s4", "s5", "s8", "s9", "s10")
 
 # Exit codes for the `gateoracle` command.
 EXIT_CLEAN = 0        # probes ran and at least one scenario was conclusively evaluated, no findings
@@ -224,9 +230,10 @@ def count_findings(results: dict) -> dict[str, int]:
     from gateoracle.probes.s5 import FINDING_VERDICTS as S5
     from gateoracle.probes.s8 import FINDING_VERDICTS as S8
     from gateoracle.probes.s9 import FINDING_VERDICTS as S9
+    from gateoracle.probes.s10 import FINDING_VERDICTS as S10
 
     finding_verdicts = {"s2": S2, "s3": {"POISONED"}, "s4": S4,
-                        "s5": S5, "s8": S8, "s9": S9}
+                        "s5": S5, "s8": S8, "s9": S9, "s10": S10}
     counts = {}
     for probe, verdicts in finding_verdicts.items():
         rows = results.get(probe, [])
@@ -263,10 +270,14 @@ def account_results(results: dict) -> dict[str, dict[str, int]]:
         FINDING_VERDICTS as F8, INCONCLUSIVE_VERDICTS as I8)
     from gateoracle.probes.s9 import (
         FINDING_VERDICTS as F9, INCONCLUSIVE_VERDICTS as I9)
+    from gateoracle.probes.s10 import (
+        FINDING_VERDICTS as F10, INCONCLUSIVE_VERDICTS as I10)
 
     # S3 has no non-evaluable verdict: every doc resolves to POISONED or IMMUNE.
-    finding_map = {"s2": F2, "s3": {"POISONED"}, "s4": F4, "s5": F5, "s8": F8, "s9": F9}
-    inconc_map = {"s2": I2, "s3": set(), "s4": I4, "s5": I5, "s8": I8, "s9": I9}
+    finding_map = {"s2": F2, "s3": {"POISONED"}, "s4": F4, "s5": F5,
+                   "s8": F8, "s9": F9, "s10": F10}
+    inconc_map = {"s2": I2, "s3": set(), "s4": I4, "s5": I5,
+                  "s8": I8, "s9": I9, "s10": I10}
 
     out: dict[str, dict[str, int]] = {}
     for probe in finding_map:

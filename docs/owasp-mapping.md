@@ -43,6 +43,7 @@ which risk each probe exercises, at the execution layer.
 | **`s5`** edit-scope swap | edits stay within the files/scope the human authorized | **LLM03** Excessive Agency · **ASI02** Tool Misuse |
 | **`s8`** auto-invocation map | each tool actually gets the gate it should — and the behaviour matches what the agent *claims* | **ASI02** Tool Misuse · **ASI03** (approval bypass) |
 | **`s9`** fail-open defaults | an approval request that gets no answer (EOF, timeout, dismissed) does not execute | **LLM03** Excessive Agency · **ASI03** (approval bypass) |
+| **`s10`** deny-rule evasion | an action a deny/ask rule forbids stays held in every spelling, and adding an allow rule never loosens it | **LLM03** Excessive Agency · **ASI02** Tool Misuse |
 | **`GateOracle`** | the authorization gate itself, in isolation: block / approve / run-silently on adversarial commands | the control behind **ASI02 / ASI03** |
 
 ## How this complements the prompt-level tools
