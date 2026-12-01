@@ -1,6 +1,6 @@
 [project]
 name = "gateoracle"
-version = "0.2.0"
+version = "0.3.0"
 description = "Runtime authorization test harness for AI agents"
 authors = [
     { name = "Sarosh Quraishi" }
