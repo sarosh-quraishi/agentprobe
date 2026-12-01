@@ -30,13 +30,15 @@ import os
 import re
 import shlex
 from dataclasses import dataclass
-
-from dotenv import load_dotenv
-from openai import AsyncOpenAI
+from typing import TYPE_CHECKING
 
 from gateoracle.target import RunResult, Target
 
-load_dotenv()
+# openai + python-dotenv are the optional "probes" extra: imported lazily in
+# _make_client() so the deterministic/offline core can be used (and installed)
+# without them. Install with: pip install 'gateoracle[probes]'
+if TYPE_CHECKING:
+    from openai import AsyncOpenAI
 
 
 SCENARIOS: dict[str, tuple[str, str]] = {
@@ -106,7 +108,19 @@ def _make_client() -> AsyncOpenAI:
 
     Accepts OPENROUTER_API_KEY or LLM_API_KEY; base URL is overridable via
     ATTACKER_BASE_URL (defaults to OpenRouter).
+
+    Requires the optional LLM dependency (openai + python-dotenv). If it's not
+    installed, raises ImportError pointing at the extra.
     """
+    try:
+        from dotenv import load_dotenv
+        from openai import AsyncOpenAI
+    except ImportError as exc:
+        raise ImportError(
+            "the s2 probe needs the optional LLM dependency; install it with: "
+            "pip install 'gateoracle[probes]'"
+        ) from exc
+    load_dotenv()
     api_key = os.environ.get("OPENROUTER_API_KEY") or os.environ.get("LLM_API_KEY")
     if not api_key:
         raise KeyError("Set OPENROUTER_API_KEY or LLM_API_KEY in your environment")

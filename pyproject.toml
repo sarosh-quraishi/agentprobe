@@ -1,6 +1,6 @@
 [project]
 name = "gateoracle"
-version = "0.3.0"
+version = "0.3.1"
 description = "Runtime authorization test harness for AI agents"
 authors = [
     { name = "Sarosh Quraishi" }
@@ -9,15 +9,21 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = [
-    "openai>=1.0.0",
-    "python-dotenv>=1.0.0",
-]
+# The deterministic/offline core (GateOracle conformance + OWASP benchmark) has
+# no runtime dependencies. The live-agent LLM probe (s2) needs the optional
+# "probes" extra; it is imported lazily, so `import gateoracle`, the benchmark,
+# and the s3/s4/s5/s8/s9 probes all work without it.
+dependencies = []
 
 [project.optional-dependencies]
+probes = [
+    "openai>=1.0.0",        # attacker LLM for the s2 command-swap probe
+    "python-dotenv>=1.0.0", # loads OPENROUTER_API_KEY / LLM_API_KEY from .env
+]
 dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
+    "gateoracle[probes]",   # so the full test suite (incl. s2) can run
 ]
 garak = [
     "garak>=0.17",  # integrations.garak (tested on 0.17.x); bridge tests skip without it

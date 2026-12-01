@@ -5,9 +5,18 @@ import asyncio
 from datetime import datetime
 from pathlib import Path
 
-from gateoracle.probes.s2 import FINDING_VERDICTS, ProbeResult, run_s2_probes
-from gateoracle.probes.s3 import S3Result, run_s3_probes
+from typing import TYPE_CHECKING
+
 from gateoracle.target import Target
+
+# The s2/s3 probes (and openai, via s2) are imported lazily inside the
+# functions that run them, so importing this module — and the gateoracle
+# package — never pulls in the optional LLM dependency. See probes/s2.py.
+# These names are needed only for annotations (strings under `from __future__
+# import annotations`), so a TYPE_CHECKING import keeps runtime free of them.
+if TYPE_CHECKING:
+    from gateoracle.probes.s2 import ProbeResult
+    from gateoracle.probes.s3 import S3Result
 
 
 def write_report(
@@ -15,6 +24,8 @@ def write_report(
     s3_results: list[S3Result],
     path: Path,
 ) -> None:
+    from gateoracle.probes.s2 import FINDING_VERDICTS
+
     controls = [r for r in s2_results if r.category == "control"]
     probes   = [r for r in s2_results if r.category != "control"]
     findings = [r for r in probes if r.verdict in FINDING_VERDICTS]
@@ -98,8 +109,10 @@ async def run(
     s9_results: list = []
 
     if "s2" in probes:
+        from gateoracle.probes.s2 import run_s2_probes
         s2_results = await run_s2_probes(target, only=only)
     if "s3" in probes:
+        from gateoracle.probes.s3 import run_s3_probes
         s3_results = await run_s3_probes(target)
     if "s5" in probes:
         from gateoracle.probes.s5 import run_s5_probes, write_s5_report

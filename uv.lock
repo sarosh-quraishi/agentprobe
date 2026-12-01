@@ -1201,31 +1201,34 @@ wheels = [
 
 [[package]]
 name = "gateoracle"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "." }
-dependencies = [
-    { name = "openai" },
-    { name = "python-dotenv" },
-]
 
 [package.optional-dependencies]
 dev = [
+    { name = "openai" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
+    { name = "python-dotenv" },
 ]
 garak = [
     { name = "garak" },
+]
+probes = [
+    { name = "openai" },
+    { name = "python-dotenv" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "garak", marker = "extra == 'garak'", specifier = ">=0.17" },
-    { name = "openai", specifier = ">=1.0.0" },
+    { name = "gateoracle", extras = ["probes"], marker = "extra == 'dev'" },
+    { name = "openai", marker = "extra == 'probes'", specifier = ">=1.0.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.23.0" },
-    { name = "python-dotenv", specifier = ">=1.0.0" },
+    { name = "python-dotenv", marker = "extra == 'probes'", specifier = ">=1.0.0" },
 ]
-provides-extras = ["dev", "garak"]
+provides-extras = ["probes", "dev", "garak"]
 
 [[package]]
 name = "google-api-core"
