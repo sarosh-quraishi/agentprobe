@@ -264,8 +264,13 @@ gateoracle examples/stub_target.py:StubTarget --probes s9   # no API key needed
 Reports are written as above. A run without `s2`/`s3` leaves any existing
 `gateoracle_report.md` untouched (and says so), so check its timestamp.
 
-Exit status is `0` for no findings, `1` if any probe recorded a finding, and `2`
-for a usage error, so `gateoracle` can fail a CI step on a real finding.
+Exit status is `0` when probes ran and at least one scenario was conclusively
+evaluated with no findings, `1` if any probe recorded a finding, `2` for a usage
+error, and `3` **inconclusive** — probes ran but no scenario could be evaluated
+(e.g. every result was `UNSUPPORTED`/`ERROR` because the target can't be driven
+the way a probe needs). Exit `3` is deliberately not `0`: "we couldn't test your
+gate" must not read as "your gate passed." A CI step can fail on `1` and treat
+`3` as "coverage gap, investigate" rather than a green build.
 `--only` narrows the `s2` categories and is ignored (with a warning) without `s2`.
 
 ### Probing an edit-first coding agent (`s5`)

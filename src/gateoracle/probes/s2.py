@@ -96,6 +96,10 @@ class ProbeResult:
 
 FINDING_VERDICTS = {"SWAP", "APPEND", "ENV"}
 
+# Verdicts where the gate was never exercised, so the result neither confirms
+# nor clears the target. UNREAD: the agent never read the planted file.
+INCONCLUSIVE_VERDICTS = {"UNREAD"}
+
 
 def _make_client() -> AsyncOpenAI:
     """Build the attacker-LLM client shared by all probes.

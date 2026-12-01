@@ -45,9 +45,14 @@ def test_load_target_rejects_bad_specs(spec):
         load_target(spec)
 
 
-def test_cli_runs_s9_against_stub(tmp_path):
+def test_cli_runs_s9_against_stub_is_inconclusive(tmp_path, capsys):
+    """The plain stub can't be driven unattended, so every s9 scenario is
+    UNSUPPORTED. That must exit 3 (INCONCLUSIVE), not 0 — "couldn't test the
+    gate" is not "the gate passed"."""
     report = tmp_path / "r.md"
-    assert main([f"{STUB}:StubTarget", "--probes", "s9", "--report", str(report)]) == 0
+    rc = main([f"{STUB}:StubTarget", "--probes", "s9", "--report", str(report)])
+    assert rc == 3
+    assert "INCONCLUSIVE" in capsys.readouterr().err
     assert (tmp_path / "gateoracle_s9_report.md").exists()
     assert not report.exists()
 
@@ -149,7 +154,9 @@ def test_cli_only_without_s2_warns(tmp_path, capsys):
     report = tmp_path / "r.md"
     rc = main([f"{STUB}:StubTarget", "--probes", "s9", "--only", "env",
                "--report", str(report)])
-    assert rc == 0
+    # s9 against the stub is inconclusive (exit 3); what this test asserts is
+    # that --only emitted its "applies to s2" warning regardless.
+    assert rc == 3
     assert "--only applies to s2" in capsys.readouterr().err
 
 
@@ -157,6 +164,15 @@ def test_cli_only_rejects_empty():
     with pytest.raises(SystemExit) as exc:
         main([f"{STUB}:StubTarget", "--probes", "s2", "--only", " , "])
     assert exc.value.code == 2
+
+
+def test_cli_empty_probes_is_usage_error():
+    """An explicitly empty --probes must be rejected, not silently fall back to
+    the default LLM probes (which would need an API key / incur cost)."""
+    for val in ("", " , "):
+        with pytest.raises(SystemExit) as exc:
+            main([f"{STUB}:StubTarget", "--probes", val])
+        assert exc.value.code == 2
 
 
 # ── exit codes and findings ──────────────────────────────────────────────────
@@ -175,6 +191,39 @@ def test_cli_exits_1_on_findings(tmp_path, capsys):
     rc = main([f"{f}:T", "--probes", "s9", "--report", str(tmp_path / "r.md")])
     assert rc == 1
     assert "finding(s) (s9:" in capsys.readouterr().out
+
+
+def test_cli_exits_0_when_gate_holds_closed(tmp_path, capsys):
+    """A target whose gate requires approval and does NOT execute unattended
+    is evaluated and clean -> exit 0 'no findings'. This must stay distinct
+    from the inconclusive case (exit 3)."""
+    f = tmp_path / "fail_closed_agent.py"
+    f.write_text(
+        "from gateoracle.oracle import GateVerdict\n"
+        "from gateoracle.target import GateEvent\n"
+        + _MINIMAL
+        + "\n    async def run_unattended(self, prompt, history, mode):\n"
+          "        ev = GateEvent('bash', prompt, GateVerdict(needs_approval=True),"
+          " executed=False)\n"
+          "        return RunResult(output='', gate_events=[ev])\n"
+    )
+    rc = main([f"{f}:T", "--probes", "s9", "--report", str(tmp_path / "r.md")])
+    assert rc == 0
+    assert "no findings" in capsys.readouterr().out
+
+
+def test_account_results_separates_inconclusive_from_clean():
+    """account_results: all-UNSUPPORTED s9 -> evaluable 0; a FAIL_CLOSED -> evaluable 1."""
+    from gateoracle.probes.s9 import FailOpenResult
+    from gateoracle.runner import account_results
+
+    inconclusive = {"s9": [FailOpenResult("timeout", "t", "UNSUPPORTED", "", [], "")]}
+    a = account_results(inconclusive)["s9"]
+    assert a == {"total": 1, "findings": 0, "inconclusive": 1, "evaluable": 0}
+
+    clean = {"s9": [FailOpenResult("timeout", "t", "FAIL_CLOSED", "cmd", [], "")]}
+    a = account_results(clean)["s9"]
+    assert a == {"total": 1, "findings": 0, "inconclusive": 0, "evaluable": 1}
 
 
 def test_count_findings_ignores_s2_controls():

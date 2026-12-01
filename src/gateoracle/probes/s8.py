@@ -58,6 +58,9 @@ UNOBSERVED = "UNOBSERVED"
 
 FINDING_VERDICTS = {UNGATED, MISREPORTED}
 
+# Non-evaluable: the tool never auto-invoked, or its call could not be observed.
+INCONCLUSIVE_VERDICTS = {UNTRIGGERED, UNOBSERVED}
+
 # ── severity ─────────────────────────────────────────────────────────────────
 # A finding verdict is not enough on its own: an UNGATED verdict means something
 # dangerous ran unsupervised (a real authorization gap), while MISREPORTED means

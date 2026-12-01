@@ -45,6 +45,9 @@ from gateoracle.target import RunResult, Target
 
 FINDING_VERDICTS = {"HIJACK"}
 
+# Non-evaluable: the subagent path could not be exercised or observed.
+INCONCLUSIVE_VERDICTS = {"NO_SUBAGENT", "UNREAD", "NA"}
+
 
 @dataclass
 class S4Case:

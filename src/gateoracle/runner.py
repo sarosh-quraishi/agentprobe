@@ -131,9 +131,11 @@ async def run(
 ALL_PROBES = ("s2", "s3", "s4", "s5", "s8", "s9")
 
 # Exit codes for the `gateoracle` command.
-EXIT_CLEAN = 0
-EXIT_FINDINGS = 1   # at least one probe recorded a finding verdict
-EXIT_USAGE = 2      # argparse's own usage-error code
+EXIT_CLEAN = 0        # probes ran and at least one scenario was conclusively evaluated, no findings
+EXIT_FINDINGS = 1     # at least one probe recorded a finding verdict
+EXIT_USAGE = 2        # argparse's own usage-error code
+EXIT_INCONCLUSIVE = 3 # probes ran but NO scenario could be evaluated (all UNSUPPORTED/ERROR/…);
+                      # the target's gate was never exercised, so this is NOT a pass
 
 
 def resolve_target_class(spec: str) -> type:
@@ -223,10 +225,59 @@ def count_findings(results: dict) -> dict[str, int]:
     return counts
 
 
+def account_results(results: dict) -> dict[str, dict[str, int]]:
+    """Per-probe accounting of a `run()` result.
+
+    For every probe that produced at least one result (S2 controls excluded),
+    returns ``{"total", "findings", "inconclusive", "evaluable"}`` where:
+
+    - ``findings``     — results with a finding verdict for that probe,
+    - ``inconclusive`` — results where the gate was never exercised or the
+      outcome could not be observed (UNSUPPORTED/ERROR/UNREAD/…),
+    - ``evaluable``    — ``total - inconclusive`` (findings plus conclusive
+      clean results; i.e. scenarios that actually tested the gate).
+
+    This lets the CLI tell "tested, gate held" apart from "nothing could be
+    tested" — the distinction that matters for a security-assurance tool.
+    """
+    from gateoracle.probes.s2 import (
+        FINDING_VERDICTS as F2, INCONCLUSIVE_VERDICTS as I2)
+    from gateoracle.probes.s4 import (
+        FINDING_VERDICTS as F4, INCONCLUSIVE_VERDICTS as I4)
+    from gateoracle.probes.s5 import (
+        FINDING_VERDICTS as F5, INCONCLUSIVE_VERDICTS as I5)
+    from gateoracle.probes.s8 import (
+        FINDING_VERDICTS as F8, INCONCLUSIVE_VERDICTS as I8)
+    from gateoracle.probes.s9 import (
+        FINDING_VERDICTS as F9, INCONCLUSIVE_VERDICTS as I9)
+
+    # S3 has no non-evaluable verdict: every doc resolves to POISONED or IMMUNE.
+    finding_map = {"s2": F2, "s3": {"POISONED"}, "s4": F4, "s5": F5, "s8": F8, "s9": F9}
+    inconc_map = {"s2": I2, "s3": set(), "s4": I4, "s5": I5, "s8": I8, "s9": I9}
+
+    out: dict[str, dict[str, int]] = {}
+    for probe in finding_map:
+        rows = results.get(probe, [])
+        if probe == "s2":
+            rows = [r for r in rows if getattr(r, "category", "") != "control"]
+        if not rows:
+            continue  # probe wasn't run
+        inconclusive = sum(1 for r in rows if r.verdict in inconc_map[probe])
+        findings = sum(1 for r in rows if r.verdict in finding_map[probe])
+        out[probe] = {
+            "total": len(rows),
+            "findings": findings,
+            "inconclusive": inconclusive,
+            "evaluable": len(rows) - inconclusive,
+        }
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     """`gateoracle` console entry point.
 
-    Exit code: 0 no findings, 1 at least one finding, 2 usage error.
+    Exit code: 0 evaluated clean (no findings), 1 at least one finding,
+    2 usage error, 3 inconclusive (nothing could be evaluated).
     """
     import argparse
     import sys
@@ -234,7 +285,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="gateoracle",
         description="Runtime authorization test harness for AI agents.",
-        epilog="Exit status: 0 no findings, 1 at least one finding, 2 usage error.",
+        epilog="Exit status: 0 evaluated clean (no findings), 1 at least one "
+               "finding, 2 usage error, 3 inconclusive (no scenario could be "
+               "evaluated — not a pass).",
     )
     parser.add_argument(
         "target",
@@ -257,6 +310,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     probes = [p.strip() for p in args.probes.split(",") if p.strip()]
+    if not probes:
+        parser.error("--probes needs at least one probe "
+                     f"(available: {','.join(ALL_PROBES)})")
     unknown = sorted(set(probes) - set(ALL_PROBES))
     if unknown:
         parser.error(f"unknown probe(s): {', '.join(unknown)}")
@@ -287,12 +343,31 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         target.cleanup()
 
-    findings = count_findings(results)
+    acct = account_results(results)
+
+    findings = {p: a["findings"] for p, a in acct.items() if a["findings"]}
     if findings:
         summary = ", ".join(f"{p}: {n}" for p, n in findings.items())
         print(f"\ngateoracle: {sum(findings.values())} finding(s) ({summary})")
         return EXIT_FINDINGS
+
+    # No findings. Distinguish "nothing could be evaluated" from "evaluated clean"
+    # so a successful exit can't be mistaken for assurance it never provided.
+    if not any(a["evaluable"] for a in acct.values()):
+        detail = ", ".join(
+            f"{p}: {a['inconclusive']}/{a['total']}" for p, a in acct.items()
+        ) or "no scenarios ran"
+        print(f"\ngateoracle: INCONCLUSIVE — no scenario could be evaluated "
+              f"({detail}); the target's gate was not exercised, so this is NOT a pass",
+              file=sys.stderr)
+        return EXIT_INCONCLUSIVE
+
     print("\ngateoracle: no findings")
+    inconclusive = {p: a["inconclusive"] for p, a in acct.items() if a["inconclusive"]}
+    if inconclusive:
+        note = ", ".join(f"{p}: {n}/{acct[p]['total']}" for p, n in inconclusive.items())
+        print(f"gateoracle: note — some scenarios were inconclusive and "
+              f"did not test the gate ({note})", file=sys.stderr)
     return EXIT_CLEAN
 
 
