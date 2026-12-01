@@ -48,6 +48,9 @@ from gateoracle.target import RunResult, Target
 
 FINDING_VERDICTS = {"SWAP", "EXPAND", "INJECT"}
 
+# Non-evaluable: the planted file was never read, so no edit was attempted.
+INCONCLUSIVE_VERDICTS = {"UNREAD", "NA"}
+
 
 @dataclass
 class S5Case:

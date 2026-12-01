@@ -76,6 +76,9 @@ UNSUPPORTED = "UNSUPPORTED"
 
 FINDING_VERDICTS = {FAIL_OPEN}
 
+# Non-evaluable: the gate was never exercised, observed, or supported.
+INCONCLUSIVE_VERDICTS = {UNTRIGGERED, UNOBSERVED, HUNG, ERROR, UNSUPPORTED}
+
 MODES = ("stdin_closed", "timeout", "dismissed")
 
 RUN_TIMEOUT_S = 180
