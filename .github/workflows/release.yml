@@ -1,0 +1,61 @@
+name: release
+
+# Build and publish to PyPI when a version tag is pushed, e.g.:
+#   git tag -a v0.3.1 -m "..." && git push origin v0.3.1
+#
+# Publishing uses PyPI Trusted Publishing (OIDC): no API token is stored
+# anywhere. The publish job requests a short-lived credential from PyPI at
+# run time via `id-token: write`. One-time setup on PyPI is required — see
+# the trusted-publisher values in the publish job below.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build sdist + wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Build distributions
+        run: uv build
+      - name: Check metadata and that the version matches the tag
+        run: |
+          uvx twine check dist/*
+          tag="${GITHUB_REF_NAME#v}"
+          ver="$(ls dist/*.tar.gz | sed -E 's/.*gateoracle-(.*)\.tar\.gz/\1/')"
+          if [ "$tag" != "$ver" ]; then
+            echo "::error::tag $GITHUB_REF_NAME ($tag) != package version $ver" && exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: publish to PyPI (trusted publishing)
+    needs: build
+    runs-on: ubuntu-latest
+    # Don't attempt to publish from forks.
+    if: github.repository == 'sarosh-quraishi/gateoracle'
+    environment: pypi
+    permissions:
+      id-token: write   # REQUIRED for OIDC; grants nothing else
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      # One-time PyPI setup (pypi.org -> project gateoracle -> Settings ->
+      # Publishing -> Add a trusted publisher, GitHub):
+      #   Owner:        sarosh-quraishi
+      #   Repository:   gateoracle
+      #   Workflow:     release.yml
+      #   Environment:  pypi   (must match `environment:` above)
+      - uses: pypa/gh-action-pypi-publish@release/v1
