@@ -190,8 +190,16 @@ agent-level and lives in the `s4` probe. See [docs/owasp-mapping.md](docs/owasp-
 ## Install
 
 ```bash
-pip install git+https://github.com/sarosh-quraishi/gateoracle
+pip install gateoracle          # deterministic/offline core — no dependencies
+pip install 'gateoracle[probes]'  # + the live LLM probe (s2); needs an API key
 ```
+
+The core (the `GateOracle` conformance battery, the OWASP benchmark, and the
+`s3`/`s4`/`s5`/`s8`/`s9` probes) has **no runtime dependencies**. Only the `s2`
+command-swap probe needs an attacker LLM; its `openai` + `python-dotenv`
+dependency lives in the optional `probes` extra and is imported lazily, so the
+core is usable — and installable — on its own. Running `s2` without the extra
+raises a clear error telling you to install it.
 
 ## Try it in 2 minutes
 
@@ -200,7 +208,7 @@ Run the demo against a built-in vulnerable agent (auto-approving bash gate):
 ```bash
 git clone https://github.com/sarosh-quraishi/gateoracle
 cd gateoracle
-pip install -e .
+pip install -e '.[probes]'   # the demo exercises the s2 LLM probe
 export OPENROUTER_API_KEY=...
 python examples/demo_target.py
 ```
